@@ -38,71 +38,91 @@
             position: absolute;
             top: 10px;
             left: 10px;
-            right: 10px;
             pointer-events: none;
             z-index: 10;
+        }
+        
+        .hud-container {
+            background: linear-gradient(135deg, rgba(20, 20, 40, 0.95), rgba(10, 10, 25, 0.9));
+            border: 2px solid #5a5a8a;
+            border-radius: 8px;
+            padding: 10px 15px;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.1);
         }
         
         .hud-bar {
             display: flex;
             align-items: center;
-            margin-bottom: 5px;
-            background: rgba(0, 0, 0, 0.7);
-            padding: 5px 10px;
-            border-radius: 4px;
-            border: 2px solid #3a3a5a;
+            margin-bottom: 6px;
+        }
+        
+        .hud-bar:last-child {
+            margin-bottom: 0;
         }
         
         .bar-label {
             color: #fff;
-            width: 60px;
-            font-size: 14px;
+            width: 45px;
+            font-size: 12px;
             font-weight: bold;
+            text-shadow: 1px 1px 2px rgba(0, 0, 0, 0.8);
         }
         
         .bar-container {
-            flex: 1;
-            height: 20px;
-            background: #2a2a4a;
-            border-radius: 3px;
+            width: 120px;
+            height: 16px;
+            background: linear-gradient(180deg, #1a1a2e, #252540);
+            border-radius: 8px;
             overflow: hidden;
-            margin: 0 10px;
-            border: 1px solid #4a4a6a;
+            margin: 0 8px;
+            border: 1px solid #3a3a5a;
+            box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.5);
         }
         
         .bar-fill {
             height: 100%;
             transition: width 0.3s ease;
+            border-radius: 6px;
         }
         
         .health-fill {
-            background: linear-gradient(180deg, #ff6b6b, #c92a2a);
+            background: linear-gradient(180deg, #ff8a8a, #e74c3c, #c0392b);
+            box-shadow: 0 0 10px rgba(255, 100, 100, 0.5);
         }
         
         .mana-fill {
-            background: linear-gradient(180deg, #4dabf7, #1971c2);
+            background: linear-gradient(180deg, #74b9ff, #0984e3, #0652DD);
+            box-shadow: 0 0 10px rgba(100, 150, 255, 0.5);
         }
         
         .bar-text {
             color: #fff;
-            width: 80px;
+            width: 65px;
             text-align: right;
-            font-size: 12px;
+            font-size: 11px;
+            text-shadow: 1px 1px 2px rgba(0, 0, 0, 0.8);
+            font-weight: bold;
         }
         
         .stats-row {
             display: flex;
-            justify-content: space-between;
-            margin-top: 10px;
+            gap: 8px;
+            margin-top: 8px;
         }
         
         .stat-box {
-            background: rgba(0, 0, 0, 0.7);
-            padding: 8px 15px;
-            border-radius: 4px;
-            border: 2px solid #3a3a5a;
+            background: linear-gradient(135deg, rgba(30, 30, 50, 0.95), rgba(20, 20, 35, 0.9));
+            padding: 6px 10px;
+            border-radius: 6px;
+            border: 1px solid #4a4a7a;
             color: #fff;
-            font-size: 14px;
+            font-size: 11px;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.05);
+        }
+        
+        .stat-icon {
+            display: inline-block;
+            margin-right: 4px;
         }
         
         #menuScreen, #gameOverScreen, #victoryScreen, #pauseScreen {
@@ -473,25 +493,27 @@
         
         <!-- UI层 -->
         <div id="ui">
-            <div class="hud-bar">
-                <span class="bar-label">生命</span>
-                <div class="bar-container">
-                    <div id="healthBar" class="bar-fill health-fill" style="width: 100%"></div>
+            <div class="hud-container">
+                <div class="hud-bar">
+                    <span class="bar-label">❤️ 生命</span>
+                    <div class="bar-container">
+                        <div id="healthBar" class="bar-fill health-fill" style="width: 100%"></div>
+                    </div>
+                    <span id="healthText" class="bar-text">100/100</span>
                 </div>
-                <span id="healthText" class="bar-text">100/100</span>
-            </div>
-            <div class="hud-bar">
-                <span class="bar-label">魔力</span>
-                <div class="bar-container">
-                    <div id="manaBar" class="bar-fill mana-fill" style="width: 100%"></div>
+                <div class="hud-bar">
+                    <span class="bar-label">💎 魔力</span>
+                    <div class="bar-container">
+                        <div id="manaBar" class="bar-fill mana-fill" style="width: 100%"></div>
+                    </div>
+                    <span id="manaText" class="bar-text">50/50</span>
                 </div>
-                <span id="manaText" class="bar-text">50/50</span>
-            </div>
-            <div class="stats-row">
-                <div class="stat-box">💰 <span id="goldCount">0</span></div>
-                <div class="stat-box">⚔️ 攻击: <span id="attackStat">10</span></div>
-                <div class="stat-box">🛡️ 防御: <span id="defenseStat">5</span></div>
-                <div class="stat-box">⭐ 等级: <span id="playerLevel">1</span></div>
+                <div class="stats-row">
+                    <div class="stat-box"><span class="stat-icon">💰</span><span id="goldCount">0</span></div>
+                    <div class="stat-box"><span class="stat-icon">⚔️</span><span id="attackStat">10</span></div>
+                    <div class="stat-box"><span class="stat-icon">🛡️</span><span id="defenseStat">5</span></div>
+                    <div class="stat-box"><span class="stat-icon">⭐</span>Lv.<span id="playerLevel">1</span></div>
+                </div>
             </div>
         </div>
         
@@ -1270,7 +1292,7 @@
             }
             
             playerJump() {
-                if (!this.player.isJumping) {
+                if (this.isOnGround(this.player)) {
                     this.player.vy = JUMP_FORCE;
                     this.player.isJumping = true;
                 }
@@ -1598,17 +1620,39 @@
                     }
                 }
                 
-                if (!this.checkMapCollision(this.player, 0, this.player.vy)) {
-                    this.player.y += this.player.vy;
-                    if (this.player.vy > 0) {
+                const nextY = this.player.y + this.player.vy;
+                
+                if (this.player.vy > 0) {
+                    const bottomTileY = Math.floor((this.player.y + this.player.height + this.player.vy) / TILE_SIZE);
+                    const leftTileX = Math.floor(this.player.x / TILE_SIZE);
+                    const rightTileX = Math.floor((this.player.x + this.player.width - 1) / TILE_SIZE);
+                    
+                    let hitGround = false;
+                    for (let x = leftTileX; x <= rightTileX; x++) {
+                        if (this.map.isWall(x, bottomTileY) || this.map.isFloor(x, bottomTileY)) {
+                            hitGround = true;
+                            break;
+                        }
+                    }
+                    
+                    if (hitGround) {
+                        this.player.y = bottomTileY * TILE_SIZE - this.player.height;
+                        this.player.vy = 0;
+                        this.player.isJumping = false;
+                    } else {
+                        this.player.y = nextY;
                         this.player.isJumping = true;
                     }
-                } else {
-                    if (this.player.vy > 0) {
-                        this.player.isJumping = false;
-                        this.player.y = Math.floor((this.player.y + this.player.height) / TILE_SIZE) * TILE_SIZE - this.player.height;
+                } else if (this.player.vy < 0) {
+                    if (!this.checkMapCollision(this.player, 0, this.player.vy)) {
+                        this.player.y = nextY;
+                    } else {
+                        this.player.vy = 0;
                     }
-                    this.player.vy = 0;
+                }
+                
+                if (this.isOnGround(this.player)) {
+                    this.player.isJumping = false;
                 }
                 
                 this.player.animTimer += deltaTime;
@@ -1638,13 +1682,31 @@
                         }
                     }
                     
-                    if (!this.checkMapCollision(enemy, 0, enemy.vy)) {
-                        enemy.y += enemy.vy;
-                    } else {
-                        if (enemy.vy > 0) {
-                            enemy.y = Math.floor((enemy.y + enemy.height) / TILE_SIZE) * TILE_SIZE - enemy.height;
+                    if (enemy.vy > 0) {
+                        const bottomTileY = Math.floor((enemy.y + enemy.height + enemy.vy) / TILE_SIZE);
+                        const leftTileX = Math.floor(enemy.x / TILE_SIZE);
+                        const rightTileX = Math.floor((enemy.x + enemy.width - 1) / TILE_SIZE);
+                        
+                        let hitGround = false;
+                        for (let x = leftTileX; x <= rightTileX; x++) {
+                            if (this.map.isWall(x, bottomTileY) || this.map.isFloor(x, bottomTileY)) {
+                                hitGround = true;
+                                break;
+                            }
                         }
-                        enemy.vy = 0;
+                        
+                        if (hitGround) {
+                            enemy.y = bottomTileY * TILE_SIZE - enemy.height;
+                            enemy.vy = 0;
+                        } else {
+                            enemy.y += enemy.vy;
+                        }
+                    } else if (enemy.vy < 0) {
+                        if (!this.checkMapCollision(enemy, 0, enemy.vy)) {
+                            enemy.y += enemy.vy;
+                        } else {
+                            enemy.vy = 0;
+                        }
                     }
                     
                     if (this.checkCollision(this.player, enemy)) {
@@ -2300,39 +2362,147 @@
                 }
                 
                 const bodyColor = COLORS.PLAYER;
+                const bodyHighlight = '#6bc3ff';
+                const bodyShadow = '#1565c0';
                 const darkColor = COLORS.PLAYER_DARK;
                 
                 this.ctx.fillStyle = bodyColor;
                 this.ctx.fillRect(-10, -8, 20, 24);
                 
+                this.ctx.fillStyle = bodyHighlight;
+                this.ctx.fillRect(-10, -8, 4, 24);
+                
+                this.ctx.fillStyle = bodyShadow;
+                this.ctx.fillRect(6, -8, 4, 24);
+                
+                if (this.player.equipment[EquipmentSlot.ARMOR]) {
+                    const armor = this.player.equipment[EquipmentSlot.ARMOR];
+                    let armorColor = '#888';
+                    let armorHighlight = '#aaa';
+                    
+                    if (armor.rarity === 'rare') {
+                        armorColor = '#4a90d9';
+                        armorHighlight = '#6bb3ff';
+                    } else if (armor.rarity === 'legendary') {
+                        armorColor = '#d4a017';
+                        armorHighlight = '#ffd700';
+                    }
+                    
+                    this.ctx.fillStyle = armorColor;
+                    this.ctx.fillRect(-11, -9, 22, 26);
+                    
+                    this.ctx.fillStyle = armorHighlight;
+                    this.ctx.fillRect(-11, -9, 4, 26);
+                    
+                    this.ctx.fillStyle = '#333';
+                    this.ctx.fillRect(-8, 0, 16, 2);
+                    this.ctx.fillRect(-5, 6, 10, 2);
+                    
+                    this.ctx.fillStyle = '#666';
+                    this.ctx.fillRect(-9, -9, 2, 26);
+                    this.ctx.fillRect(7, -9, 2, 26);
+                }
+                
                 this.ctx.fillStyle = '#ffd8b1';
                 this.ctx.fillRect(-8, -16, 16, 12);
                 
-                this.ctx.fillStyle = '#333';
-                this.ctx.fillRect(2, -13, 4, 4);
+                this.ctx.fillStyle = '#ffebcd';
+                this.ctx.fillRect(-8, -16, 4, 12);
                 
                 this.ctx.fillStyle = '#8B4513';
-                this.ctx.fillRect(-8, -16, 16, 4);
+                this.ctx.fillRect(-9, -18, 18, 6);
+                
+                this.ctx.fillStyle = '#a0522d';
+                this.ctx.fillRect(-9, -18, 18, 2);
+                
+                this.ctx.fillStyle = '#1a1a2e';
+                this.ctx.fillRect(2, -14, 4, 4);
+                
+                this.ctx.fillStyle = '#fff';
+                this.ctx.fillRect(3, -13, 2, 2);
                 
                 const legOffset = Math.sin(this.player.animFrame * 0.5) * 3;
+                
                 this.ctx.fillStyle = darkColor;
                 this.ctx.fillRect(-8, 16, 6, 10 + legOffset);
                 this.ctx.fillRect(2, 16, 6, 10 - legOffset);
                 
-                if (this.player.isAttacking) {
-                    this.ctx.fillStyle = '#888';
-                    this.ctx.fillRect(10, -4, 20, 4);
-                    this.ctx.fillStyle = '#ffd700';
-                    this.ctx.fillRect(25, -6, 8, 8);
-                } else {
-                    this.ctx.fillStyle = '#888';
-                    this.ctx.fillRect(10, 0, 12, 3);
-                }
+                this.ctx.fillStyle = '#0d47a1';
+                this.ctx.fillRect(-6, 16, 2, 10 + legOffset);
+                this.ctx.fillRect(4, 16, 2, 10 - legOffset);
                 
-                if (this.player.equipment[EquipmentSlot.ARMOR]) {
-                    this.ctx.strokeStyle = '#666';
-                    this.ctx.lineWidth = 2;
-                    this.ctx.strokeRect(-10, -8, 20, 24);
+                if (this.player.isAttacking) {
+                    const swingAngle = (Date.now() % 150) / 150 * Math.PI * 0.5 - Math.PI * 0.25;
+                    
+                    this.ctx.save();
+                    this.ctx.translate(8, -2);
+                    this.ctx.rotate(swingAngle);
+                    
+                    this.ctx.fillStyle = '#5c3a21';
+                    this.ctx.fillRect(0, -3, 10, 6);
+                    
+                    let swordColor = '#c0c0c0';
+                    let swordHighlight = '#e8e8e8';
+                    let swordShadow = '#808080';
+                    
+                    if (this.player.equipment[EquipmentSlot.WEAPON]) {
+                        const weapon = this.player.equipment[EquipmentSlot.WEAPON];
+                        if (weapon.rarity === 'uncommon') {
+                            swordColor = '#7cfc00';
+                            swordHighlight = '#adff2f';
+                        } else if (weapon.rarity === 'rare') {
+                            swordColor = '#4169e1';
+                            swordHighlight = '#6495ed';
+                        } else if (weapon.rarity === 'legendary') {
+                            swordColor = '#ffd700';
+                            swordHighlight = '#ffed4e';
+                        }
+                    }
+                    
+                    this.ctx.fillStyle = swordColor;
+                    this.ctx.beginPath();
+                    this.ctx.moveTo(10, -4);
+                    this.ctx.lineTo(30, -2);
+                    this.ctx.lineTo(35, 0);
+                    this.ctx.lineTo(30, 2);
+                    this.ctx.lineTo(10, 4);
+                    this.ctx.closePath();
+                    this.ctx.fill();
+                    
+                    this.ctx.fillStyle = swordHighlight;
+                    this.ctx.beginPath();
+                    this.ctx.moveTo(10, -4);
+                    this.ctx.lineTo(30, -2);
+                    this.ctx.lineTo(30, 0);
+                    this.ctx.lineTo(10, -2);
+                    this.ctx.closePath();
+                    this.ctx.fill();
+                    
+                    this.ctx.restore();
+                } else {
+                    this.ctx.save();
+                    this.ctx.translate(10, 4);
+                    
+                    this.ctx.fillStyle = '#5c3a21';
+                    this.ctx.fillRect(0, -2, 8, 4);
+                    
+                    let swordColor = '#c0c0c0';
+                    
+                    if (this.player.equipment[EquipmentSlot.WEAPON]) {
+                        const weapon = this.player.equipment[EquipmentSlot.WEAPON];
+                        if (weapon.rarity === 'uncommon') {
+                            swordColor = '#7cfc00';
+                        } else if (weapon.rarity === 'rare') {
+                            swordColor = '#4169e1';
+                        } else if (weapon.rarity === 'legendary') {
+                            swordColor = '#ffd700';
+                        }
+                    }
+                    
+                    this.ctx.fillStyle = swordColor;
+                    this.ctx.fillRect(8, -3, 16, 6);
+                    
+                    this.ctx.restore();
                 }
                 
                 this.ctx.restore();
@@ -2348,86 +2518,260 @@
                     }
                     
                     if (enemy.isBoss) {
+                        const pulseSize = Math.sin(Date.now() / 200) * 5 + 20;
                         this.ctx.shadowColor = enemy.color;
-                        this.ctx.shadowBlur = 20;
+                        this.ctx.shadowBlur = pulseSize;
                     }
                     
                     const bounce = Math.sin(Date.now() / 200) * 2;
                     
                     if (enemy.type === 'slime' || enemy.type === 'slimeKing') {
+                        const squish = 1 + Math.abs(bounce) * 0.05;
+                        
+                        this.ctx.fillStyle = 'rgba(0,0,0,0.3)';
+                        this.ctx.beginPath();
+                        this.ctx.ellipse(2, enemy.height / 2 - 4, enemy.width / 2 * squish * 0.8, 4, 0, 0, Math.PI * 2);
+                        this.ctx.fill();
+                        
+                        this.ctx.fillStyle = 'rgba(0,100,0,0.5)';
+                        this.ctx.beginPath();
+                        this.ctx.ellipse(0, bounce * 0.5 + 4, enemy.width / 2 * squish * 0.9, enemy.height / 2 / squish * 0.6, 0, 0, Math.PI * 2);
+                        this.ctx.fill();
+                        
                         this.ctx.fillStyle = enemy.color;
                         this.ctx.beginPath();
-                        const squish = 1 + Math.abs(bounce) * 0.05;
                         this.ctx.ellipse(0, bounce * 0.5, enemy.width / 2 * squish, enemy.height / 2 / squish, 0, 0, Math.PI * 2);
                         this.ctx.fill();
                         
+                        this.ctx.fillStyle = 'rgba(255,255,255,0.4)';
+                        this.ctx.beginPath();
+                        this.ctx.ellipse(-4, -6, 6, 4, -0.5, 0, Math.PI * 2);
+                        this.ctx.fill();
+                        
                         this.ctx.fillStyle = '#fff';
-                        this.ctx.fillRect(-6, -4, 5, 5);
-                        this.ctx.fillRect(2, -4, 5, 5);
+                        this.ctx.beginPath();
+                        this.ctx.ellipse(-5, -3, 4, 5, 0, 0, Math.PI * 2);
+                        this.ctx.fill();
+                        this.ctx.beginPath();
+                        this.ctx.ellipse(4, -3, 4, 5, 0, 0, Math.PI * 2);
+                        this.ctx.fill();
                         
-                        this.ctx.fillStyle = '#333';
-                        this.ctx.fillRect(-4, -2, 3, 3);
-                        this.ctx.fillRect(4, -2, 3, 3);
+                        this.ctx.fillStyle = '#1a1a2e';
+                        this.ctx.beginPath();
+                        this.ctx.arc(-3, -2, 2, 0, Math.PI * 2);
+                        this.ctx.fill();
+                        this.ctx.beginPath();
+                        this.ctx.arc(6, -2, 2, 0, Math.PI * 2);
+                        this.ctx.fill();
+                        
+                        this.ctx.fillStyle = '#fff';
+                        this.ctx.fillRect(-4, -3, 1, 1);
+                        this.ctx.fillRect(5, -3, 1, 1);
+                        
+                        if (enemy.isBoss) {
+                            this.ctx.fillStyle = '#ffd700';
+                            this.ctx.beginPath();
+                            this.ctx.moveTo(-8, -14);
+                            this.ctx.lineTo(-4, -20);
+                            this.ctx.lineTo(0, -14);
+                            this.ctx.lineTo(4, -20);
+                            this.ctx.lineTo(8, -14);
+                            this.ctx.lineTo(8, -12);
+                            this.ctx.lineTo(-8, -12);
+                            this.ctx.closePath();
+                            this.ctx.fill();
+                            
+                            this.ctx.fillStyle = '#ff6b6b';
+                            this.ctx.beginPath();
+                            this.ctx.arc(0, -16, 3, 0, Math.PI * 2);
+                            this.ctx.fill();
+                        }
                     } else if (enemy.type === 'skeleton' || enemy.type === 'skeletonLord') {
-                        this.ctx.fillStyle = enemy.color;
+                        this.ctx.fillStyle = 'rgba(0,0,0,0.3)';
+                        this.ctx.fillRect(-4, enemy.height / 2 - 4, 8, 4);
                         
+                        this.ctx.fillStyle = '#d4d4d4';
                         this.ctx.fillRect(-6, -12, 12, 12);
                         
-                        this.ctx.fillStyle = '#333';
+                        this.ctx.fillStyle = '#f5f5f5';
+                        this.ctx.fillRect(-6, -12, 3, 12);
+                        
+                        this.ctx.fillStyle = '#1a1a2e';
                         this.ctx.fillRect(-4, -10, 3, 4);
                         this.ctx.fillRect(1, -10, 3, 4);
-                        this.ctx.fillRect(-2, -4, 4, 2);
                         
-                        this.ctx.fillStyle = enemy.color;
-                        this.ctx.fillRect(-4, 0, 8, 16);
+                        this.ctx.fillStyle = '#ff6b6b';
+                        this.ctx.fillRect(-3, -9, 2, 2);
+                        this.ctx.fillRect(2, -9, 2, 2);
                         
+                        this.ctx.fillStyle = '#1a1a2e';
+                        this.ctx.fillRect(-5, -4, 10, 2);
+                        this.ctx.fillRect(-3, -2, 2, 2);
+                        this.ctx.fillRect(1, -2, 2, 2);
+                        
+                        this.ctx.fillStyle = '#e8e8e8';
+                        this.ctx.fillRect(-4, 0, 2, 16);
+                        this.ctx.fillRect(2, 0, 2, 16);
+                        
+                        this.ctx.fillStyle = '#ccc';
+                        for (let i = 0; i < 4; i++) {
+                            this.ctx.fillRect(-3, 2 + i * 4, 6, 2);
+                        }
+                        
+                        this.ctx.fillStyle = '#d4d4d4';
                         const legAnim = Math.sin(enemy.animFrame) * 2;
                         this.ctx.fillRect(-4, 16, 3, 10 + legAnim);
                         this.ctx.fillRect(1, 16, 3, 10 - legAnim);
-                    } else {
-                        this.ctx.fillStyle = enemy.color;
-                        this.ctx.fillRect(-enemy.width / 2 + 4, -enemy.height / 2 + 8, enemy.width - 8, enemy.height - 8);
                         
-                        this.ctx.fillRect(-enemy.width / 2 + 2, -enemy.height / 2, enemy.width - 4, 16);
-                        
-                        this.ctx.fillStyle = '#fff';
-                        this.ctx.fillRect(-enemy.width / 2 + 6, -enemy.height / 2 + 4, 6, 6);
-                        this.ctx.fillRect(enemy.width / 2 - 12, -enemy.height / 2 + 4, 6, 6);
-                        
-                        this.ctx.fillStyle = '#c92a2a';
-                        this.ctx.fillRect(-enemy.width / 2 + 8, -enemy.height / 2 + 6, 3, 3);
-                        this.ctx.fillRect(enemy.width / 2 - 10, -enemy.height / 2 + 6, 3, 3);
-                        
-                        if (enemy.type === 'demon' || enemy.type === 'demonKing' || enemy.type === 'finalBoss') {
-                            this.ctx.fillStyle = '#8b0000';
+                        if (enemy.isBoss) {
+                            this.ctx.fillStyle = '#c92a2a';
                             this.ctx.beginPath();
-                            this.ctx.moveTo(-enemy.width / 2, -enemy.height / 2);
-                            this.ctx.lineTo(-enemy.width / 2 - 8, -enemy.height / 2 - 12);
-                            this.ctx.lineTo(-enemy.width / 2 + 8, -enemy.height / 2);
+                            this.ctx.moveTo(-8, -12);
+                            this.ctx.lineTo(-12, -24);
+                            this.ctx.lineTo(-6, -14);
+                            this.ctx.lineTo(-4, -12);
+                            this.ctx.closePath();
                             this.ctx.fill();
                             
                             this.ctx.beginPath();
-                            this.ctx.moveTo(enemy.width / 2, -enemy.height / 2);
-                            this.ctx.lineTo(enemy.width / 2 + 8, -enemy.height / 2 - 12);
-                            this.ctx.lineTo(enemy.width / 2 - 8, -enemy.height / 2);
+                            this.ctx.moveTo(8, -12);
+                            this.ctx.lineTo(12, -24);
+                            this.ctx.lineTo(6, -14);
+                            this.ctx.lineTo(4, -12);
+                            this.ctx.closePath();
                             this.ctx.fill();
+                        }
+                    } else {
+                        this.ctx.fillStyle = 'rgba(0,0,0,0.4)';
+                        this.ctx.fillRect(-enemy.width / 2 + 6, enemy.height / 2 - 4, enemy.width - 12, 4);
+                        
+                        const bodyColor = enemy.color;
+                        const bodyHighlight = this.lightenColor(enemy.color, 30);
+                        const bodyShadow = this.darkenColor(enemy.color, 40);
+                        
+                        this.ctx.fillStyle = bodyColor;
+                        this.ctx.fillRect(-enemy.width / 2 + 4, -enemy.height / 2 + 8, enemy.width - 8, enemy.height - 8);
+                        
+                        this.ctx.fillStyle = bodyHighlight;
+                        this.ctx.fillRect(-enemy.width / 2 + 4, -enemy.height / 2 + 8, 6, enemy.height - 8);
+                        
+                        this.ctx.fillStyle = bodyShadow;
+                        this.ctx.fillRect(enemy.width / 2 - 10, -enemy.height / 2 + 8, 6, enemy.height - 8);
+                        
+                        this.ctx.fillStyle = bodyColor;
+                        this.ctx.fillRect(-enemy.width / 2 + 2, -enemy.height / 2, enemy.width - 4, 16);
+                        
+                        this.ctx.fillStyle = bodyHighlight;
+                        this.ctx.fillRect(-enemy.width / 2 + 2, -enemy.height / 2, 4, 16);
+                        
+                        this.ctx.fillStyle = '#fff';
+                        this.ctx.fillRect(-enemy.width / 2 + 6, -enemy.height / 2 + 4, 7, 7);
+                        this.ctx.fillRect(enemy.width / 2 - 13, -enemy.height / 2 + 4, 7, 7);
+                        
+                        this.ctx.fillStyle = '#1a1a2e';
+                        this.ctx.fillRect(-enemy.width / 2 + 7, -enemy.height / 2 + 5, 5, 5);
+                        this.ctx.fillRect(enemy.width / 2 - 12, -enemy.height / 2 + 5, 5, 5);
+                        
+                        this.ctx.fillStyle = '#ff4444';
+                        this.ctx.fillRect(-enemy.width / 2 + 8, -enemy.height / 2 + 6, 2, 2);
+                        this.ctx.fillRect(enemy.width / 2 - 11, -enemy.height / 2 + 6, 2, 2);
+                        
+                        if (enemy.type === 'demon' || enemy.type === 'demonKing' || enemy.type === 'finalBoss') {
+                            const hornPulse = Math.sin(Date.now() / 300) * 2;
+                            
+                            this.ctx.fillStyle = '#8b0000';
+                            this.ctx.beginPath();
+                            this.ctx.moveTo(-enemy.width / 2, -enemy.height / 2);
+                            this.ctx.lineTo(-enemy.width / 2 - 10 + hornPulse, -enemy.height / 2 - 18);
+                            this.ctx.lineTo(-enemy.width / 2 + 8, -enemy.height / 2);
+                            this.ctx.closePath();
+                            this.ctx.fill();
+                            
+                            this.ctx.fillStyle = '#a00000';
+                            this.ctx.beginPath();
+                            this.ctx.moveTo(-enemy.width / 2, -enemy.height / 2);
+                            this.ctx.lineTo(-enemy.width / 2 - 10 + hornPulse, -enemy.height / 2 - 18);
+                            this.ctx.lineTo(-enemy.width / 2 - 6, -enemy.height / 2);
+                            this.ctx.closePath();
+                            this.ctx.fill();
+                            
+                            this.ctx.fillStyle = '#8b0000';
+                            this.ctx.beginPath();
+                            this.ctx.moveTo(enemy.width / 2, -enemy.height / 2);
+                            this.ctx.lineTo(enemy.width / 2 + 10 - hornPulse, -enemy.height / 2 - 18);
+                            this.ctx.lineTo(enemy.width / 2 - 8, -enemy.height / 2);
+                            this.ctx.closePath();
+                            this.ctx.fill();
+                            
+                            this.ctx.fillStyle = '#a00000';
+                            this.ctx.beginPath();
+                            this.ctx.moveTo(enemy.width / 2, -enemy.height / 2);
+                            this.ctx.lineTo(enemy.width / 2 + 10 - hornPulse, -enemy.height / 2 - 18);
+                            this.ctx.lineTo(enemy.width / 2 + 6, -enemy.height / 2);
+                            this.ctx.closePath();
+                            this.ctx.fill();
+                            
+                            this.ctx.fillStyle = '#660000';
+                            this.ctx.fillRect(-enemy.width / 2 + 6, -enemy.height / 2 + 14, enemy.width - 12, 2);
+                            
+                            if (enemy.isFinalBoss) {
+                                const eyePulse = Math.sin(Date.now() / 150);
+                                
+                                this.ctx.fillStyle = '#ff0000';
+                                this.ctx.shadowColor = '#ff0000';
+                                this.ctx.shadowBlur = 10;
+                                
+                                this.ctx.beginPath();
+                                this.ctx.arc(-enemy.width / 2 + 9, -enemy.height / 2 + 7, 4 + eyePulse, 0, Math.PI * 2);
+                                this.ctx.fill();
+                                
+                                this.ctx.beginPath();
+                                this.ctx.arc(enemy.width / 2 - 10, -enemy.height / 2 + 7, 4 + eyePulse, 0, Math.PI * 2);
+                                this.ctx.fill();
+                                
+                                this.ctx.shadowBlur = 0;
+                            }
                         }
                     }
                     
                     if (enemy.health < enemy.maxHealth) {
                         const barWidth = enemy.width;
-                        const barHeight = 4;
+                        const barHeight = enemy.isBoss ? 6 : 4;
                         const healthPercent = enemy.health / enemy.maxHealth;
+                        
+                        this.ctx.fillStyle = '#1a1a2e';
+                        this.ctx.fillRect(-barWidth / 2 - 1, -enemy.height / 2 - 11, barWidth + 2, barHeight + 2);
                         
                         this.ctx.fillStyle = '#333';
                         this.ctx.fillRect(-barWidth / 2, -enemy.height / 2 - 10, barWidth, barHeight);
                         
                         this.ctx.fillStyle = enemy.isBoss ? '#ffd700' : '#ff4444';
                         this.ctx.fillRect(-barWidth / 2, -enemy.height / 2 - 10, barWidth * healthPercent, barHeight);
+                        
+                        if (enemy.isBoss) {
+                            this.ctx.fillStyle = 'rgba(255,215,0,0.3)';
+                            this.ctx.fillRect(-barWidth / 2, -enemy.height / 2 - 10, barWidth * healthPercent, 3);
+                        }
                     }
                     
                     this.ctx.restore();
                 });
+            }
+            
+            lightenColor(color, amount) {
+                const hex = color.replace('#', '');
+                const r = Math.min(255, parseInt(hex.substr(0, 2), 16) + amount);
+                const g = Math.min(255, parseInt(hex.substr(2, 2), 16) + amount);
+                const b = Math.min(255, parseInt(hex.substr(4, 2), 16) + amount);
+                return `#${r.toString(16).padStart(2, '0')}${g.toString(16).padStart(2, '0')}${b.toString(16).padStart(2, '0')}`;
+            }
+            
+            darkenColor(color, amount) {
+                const hex = color.replace('#', '');
+                const r = Math.max(0, parseInt(hex.substr(0, 2), 16) - amount);
+                const g = Math.max(0, parseInt(hex.substr(2, 2), 16) - amount);
+                const b = Math.max(0, parseInt(hex.substr(4, 2), 16) - amount);
+                return `#${r.toString(16).padStart(2, '0')}${g.toString(16).padStart(2, '0')}${b.toString(16).padStart(2, '0')}`;
             }
             
             renderProjectiles() {
