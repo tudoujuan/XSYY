@@ -1,0 +1,2819 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>像素英雄 - 2D横版动作闯关</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            background: #1a1a2e;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            font-family: 'Courier New', monospace;
+            overflow: hidden;
+        }
+        
+        #gameContainer {
+            position: relative;
+            border: 4px solid #4a4a6a;
+            box-shadow: 0 0 20px rgba(100, 100, 255, 0.5);
+        }
+        
+        #gameCanvas {
+            display: block;
+            background: #0f0f1f;
+            image-rendering: pixelated;
+            image-rendering: crisp-edges;
+        }
+        
+        #ui {
+            position: absolute;
+            top: 10px;
+            left: 10px;
+            right: 10px;
+            pointer-events: none;
+            z-index: 10;
+        }
+        
+        .hud-bar {
+            display: flex;
+            align-items: center;
+            margin-bottom: 5px;
+            background: rgba(0, 0, 0, 0.7);
+            padding: 5px 10px;
+            border-radius: 4px;
+            border: 2px solid #3a3a5a;
+        }
+        
+        .bar-label {
+            color: #fff;
+            width: 60px;
+            font-size: 14px;
+            font-weight: bold;
+        }
+        
+        .bar-container {
+            flex: 1;
+            height: 20px;
+            background: #2a2a4a;
+            border-radius: 3px;
+            overflow: hidden;
+            margin: 0 10px;
+            border: 1px solid #4a4a6a;
+        }
+        
+        .bar-fill {
+            height: 100%;
+            transition: width 0.3s ease;
+        }
+        
+        .health-fill {
+            background: linear-gradient(180deg, #ff6b6b, #c92a2a);
+        }
+        
+        .mana-fill {
+            background: linear-gradient(180deg, #4dabf7, #1971c2);
+        }
+        
+        .bar-text {
+            color: #fff;
+            width: 80px;
+            text-align: right;
+            font-size: 12px;
+        }
+        
+        .stats-row {
+            display: flex;
+            justify-content: space-between;
+            margin-top: 10px;
+        }
+        
+        .stat-box {
+            background: rgba(0, 0, 0, 0.7);
+            padding: 8px 15px;
+            border-radius: 4px;
+            border: 2px solid #3a3a5a;
+            color: #fff;
+            font-size: 14px;
+        }
+        
+        #menuScreen, #gameOverScreen, #victoryScreen, #pauseScreen {
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0, 0, 0, 0.9);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 100;
+            pointer-events: auto;
+        }
+        
+        .screen-title {
+            font-size: 48px;
+            color: #ffd700;
+            text-shadow: 3px 3px 0 #c92a2a;
+            margin-bottom: 30px;
+            letter-spacing: 4px;
+        }
+        
+        .screen-subtitle {
+            font-size: 24px;
+            color: #888;
+            margin-bottom: 40px;
+        }
+        
+        .menu-btn {
+            background: linear-gradient(180deg, #4a4a6a, #2a2a4a);
+            border: 3px solid #6a6a8a;
+            color: #fff;
+            padding: 15px 50px;
+            font-size: 18px;
+            font-family: 'Courier New', monospace;
+            cursor: pointer;
+            margin: 10px;
+            border-radius: 8px;
+            transition: all 0.2s;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+        }
+        
+        .menu-btn:hover {
+            background: linear-gradient(180deg, #6a6a8a, #4a4a6a);
+            transform: scale(1.05);
+            box-shadow: 0 0 20px rgba(100, 100, 255, 0.5);
+        }
+        
+        .controls-info {
+            margin-top: 40px;
+            color: #aaa;
+            text-align: center;
+            line-height: 2;
+        }
+        
+        .controls-info h3 {
+            color: #ffd700;
+            margin-bottom: 15px;
+            font-size: 20px;
+        }
+        
+        .key-hint {
+            display: inline-block;
+            background: #3a3a5a;
+            padding: 5px 10px;
+            border-radius: 4px;
+            margin: 2px;
+            color: #fff;
+            border: 1px solid #5a5a7a;
+        }
+        
+        #inventoryPanel {
+            position: absolute;
+            bottom: 80px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(0, 0, 0, 0.85);
+            border: 3px solid #4a4a6a;
+            border-radius: 8px;
+            padding: 15px;
+            display: none;
+            z-index: 50;
+            pointer-events: auto;
+        }
+        
+        .inventory-grid {
+            display: grid;
+            grid-template-columns: repeat(6, 50px);
+            gap: 5px;
+            margin-bottom: 10px;
+        }
+        
+        .inventory-slot {
+            width: 50px;
+            height: 50px;
+            background: #2a2a4a;
+            border: 2px solid #4a4a6a;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            cursor: pointer;
+            position: relative;
+            border-radius: 4px;
+        }
+        
+        .inventory-slot:hover {
+            border-color: #ffd700;
+            background: #3a3a5a;
+        }
+        
+        .item-count {
+            position: absolute;
+            bottom: 2px;
+            right: 4px;
+            color: #fff;
+            font-size: 12px;
+            font-weight: bold;
+            text-shadow: 1px 1px 0 #000;
+        }
+        
+        #equipmentPanel {
+            position: absolute;
+            top: 50%;
+            right: 10px;
+            transform: translateY(-50%);
+            background: rgba(0, 0, 0, 0.85);
+            border: 3px solid #4a4a6a;
+            border-radius: 8px;
+            padding: 15px;
+            display: none;
+            z-index: 50;
+            pointer-events: auto;
+        }
+        
+        .equipment-slots {
+            display: grid;
+            grid-template-rows: repeat(4, 50px);
+            gap: 10px;
+        }
+        
+        .equipment-slot {
+            width: 50px;
+            height: 50px;
+            background: #2a2a4a;
+            border: 2px solid #6a8a6a;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            position: relative;
+            border-radius: 4px;
+        }
+        
+        .equipment-slot-label {
+            position: absolute;
+            top: -20px;
+            left: 0;
+            right: 0;
+            text-align: center;
+            color: #aaa;
+            font-size: 10px;
+        }
+        
+        .item-tooltip {
+            position: absolute;
+            background: rgba(0, 0, 0, 0.95);
+            border: 2px solid #ffd700;
+            border-radius: 4px;
+            padding: 10px;
+            color: #fff;
+            font-size: 12px;
+            max-width: 200px;
+            z-index: 200;
+            display: none;
+            pointer-events: none;
+        }
+        
+        .item-name {
+            color: #ffd700;
+            font-weight: bold;
+            margin-bottom: 5px;
+        }
+        
+        .item-stats {
+            color: #88ff88;
+            line-height: 1.6;
+        }
+        
+        .item-desc {
+            color: #aaa;
+            margin-top: 5px;
+            font-style: italic;
+        }
+        
+        #minimap {
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            width: 150px;
+            height: 150px;
+            background: rgba(0, 0, 0, 0.7);
+            border: 2px solid #4a4a6a;
+            border-radius: 4px;
+            overflow: hidden;
+        }
+        
+        #minimapCanvas {
+            width: 100%;
+            height: 100%;
+            image-rendering: pixelated;
+        }
+        
+        .level-indicator {
+            position: absolute;
+            top: 170px;
+            right: 10px;
+            background: rgba(0, 0, 0, 0.7);
+            padding: 8px 15px;
+            border-radius: 4px;
+            border: 2px solid #4a4a6a;
+            color: #ffd700;
+            font-size: 14px;
+            font-weight: bold;
+        }
+        
+        .damage-number {
+            position: absolute;
+            pointer-events: none;
+            font-weight: bold;
+            text-shadow: 2px 2px 0 #000;
+            animation: floatUp 1s ease-out forwards;
+        }
+        
+        @keyframes floatUp {
+            0% {
+                opacity: 1;
+                transform: translateY(0) scale(1);
+            }
+            100% {
+                opacity: 0;
+                transform: translateY(-50px) scale(1.2);
+            }
+        }
+        
+        .flash-effect {
+            animation: flash 0.1s ease-in-out;
+        }
+        
+        @keyframes flash {
+            0%, 100% { filter: brightness(1); }
+            50% { filter: brightness(3); }
+        }
+        
+        .message-log {
+            position: absolute;
+            bottom: 10px;
+            left: 10px;
+            background: rgba(0, 0, 0, 0.7);
+            padding: 10px;
+            border-radius: 4px;
+            border: 2px solid #3a3a5a;
+            max-height: 100px;
+            overflow: hidden;
+            width: 300px;
+        }
+        
+        .message-item {
+            color: #ccc;
+            font-size: 12px;
+            line-height: 1.5;
+            animation: fadeIn 0.3s ease;
+        }
+        
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateX(-10px); }
+            to { opacity: 1; transform: translateX(0); }
+        }
+        
+        .skill-slots {
+            position: absolute;
+            bottom: 10px;
+            right: 10px;
+            display: flex;
+            gap: 5px;
+        }
+        
+        .skill-slot {
+            width: 50px;
+            height: 50px;
+            background: rgba(0, 0, 0, 0.8);
+            border: 2px solid #4a4a6a;
+            border-radius: 8px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            position: relative;
+        }
+        
+        .skill-key {
+            position: absolute;
+            top: 2px;
+            left: 4px;
+            color: #ffd700;
+            font-size: 10px;
+            font-weight: bold;
+        }
+        
+        .skill-cooldown {
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0, 0, 0, 0.7);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            color: #fff;
+            font-size: 14px;
+            font-weight: bold;
+            border-radius: 6px;
+        }
+        
+        .boss-health-bar {
+            position: absolute;
+            top: 200px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 400px;
+            display: none;
+            z-index: 20;
+        }
+        
+        .boss-name {
+            text-align: center;
+            color: #ff4444;
+            font-size: 18px;
+            font-weight: bold;
+            text-shadow: 2px 2px 0 #000;
+            margin-bottom: 5px;
+        }
+        
+        .boss-bar-container {
+            height: 25px;
+            background: #2a2a4a;
+            border: 3px solid #ff4444;
+            border-radius: 5px;
+            overflow: hidden;
+        }
+        
+        .boss-bar-fill {
+            height: 100%;
+            background: linear-gradient(180deg, #ff6b6b, #c92a2a);
+            transition: width 0.3s ease;
+        }
+        
+        .hidden {
+            display: none !important;
+        }
+    </style>
+</head>
+<body>
+    <div id="gameContainer">
+        <canvas id="gameCanvas" width="1024" height="640"></canvas>
+        
+        <!-- UI层 -->
+        <div id="ui">
+            <div class="hud-bar">
+                <span class="bar-label">生命</span>
+                <div class="bar-container">
+                    <div id="healthBar" class="bar-fill health-fill" style="width: 100%"></div>
+                </div>
+                <span id="healthText" class="bar-text">100/100</span>
+            </div>
+            <div class="hud-bar">
+                <span class="bar-label">魔力</span>
+                <div class="bar-container">
+                    <div id="manaBar" class="bar-fill mana-fill" style="width: 100%"></div>
+                </div>
+                <span id="manaText" class="bar-text">50/50</span>
+            </div>
+            <div class="stats-row">
+                <div class="stat-box">💰 <span id="goldCount">0</span></div>
+                <div class="stat-box">⚔️ 攻击: <span id="attackStat">10</span></div>
+                <div class="stat-box">🛡️ 防御: <span id="defenseStat">5</span></div>
+                <div class="stat-box">⭐ 等级: <span id="playerLevel">1</span></div>
+            </div>
+        </div>
+        
+        <!-- 小地图 -->
+        <div id="minimap">
+            <canvas id="minimapCanvas" width="150" height="150"></canvas>
+        </div>
+        
+        <!-- 层数显示 -->
+        <div class="level-indicator">
+            第 <span id="currentLevel">1</span> 层
+        </div>
+        
+        <!-- 消息日志 -->
+        <div class="message-log" id="messageLog"></div>
+        
+        <!-- 技能槽 -->
+        <div class="skill-slots">
+            <div class="skill-slot" id="skillAttack">
+                <span class="skill-key">J</span>
+                <span style="font-size: 24px;">⚔️</span>
+                <div id="attackCooldown" class="skill-cooldown hidden"></div>
+            </div>
+            <div class="skill-slot" id="skillMagic">
+                <span class="skill-key">U</span>
+                <span style="font-size: 24px;">✨</span>
+                <div id="magicCooldown" class="skill-cooldown hidden"></div>
+            </div>
+            <div class="skill-slot" id="skillThrow">
+                <span class="skill-key">I</span>
+                <span style="font-size: 24px;">🗡️</span>
+                <div id="throwCooldown" class="skill-cooldown hidden"></div>
+            </div>
+        </div>
+        
+        <!-- Boss血条 -->
+        <div class="boss-health-bar" id="bossHealthBar">
+            <div class="boss-name" id="bossName">???</div>
+            <div class="boss-bar-container">
+                <div id="bossBarFill" class="boss-bar-fill" style="width: 100%"></div>
+            </div>
+        </div>
+        
+        <!-- 开始菜单 -->
+        <div id="menuScreen">
+            <h1 class="screen-title">像素英雄</h1>
+            <p class="screen-subtitle">2D横版动作闯关</p>
+            <button class="menu-btn" id="startBtn">开始游戏</button>
+            <div class="controls-info">
+                <h3>操作说明</h3>
+                <p>
+                    <span class="key-hint">← →</span> 移动 |
+                    <span class="key-hint">K</span> 跳跃
+                </p>
+                <p>
+                    <span class="key-hint">J</span> 攻击 |
+                    <span class="key-hint">U</span> 施法 |
+                    <span class="key-hint">I</span> 投掷
+                </p>
+                <p>
+                    <span class="key-hint">E</span> 背包 |
+                    <span class="key-hint">Q</span> 装备 |
+                    <span class="key-hint">ESC</span> 暂停
+                </p>
+            </div>
+        </div>
+        
+        <!-- 暂停菜单 -->
+        <div id="pauseScreen" class="hidden">
+            <h1 class="screen-title">游戏暂停</h1>
+            <button class="menu-btn" id="resumeBtn">继续游戏</button>
+            <button class="menu-btn" id="restartBtn">重新开始</button>
+        </div>
+        
+        <!-- 游戏结束 -->
+        <div id="gameOverScreen" class="hidden">
+            <h1 class="screen-title" style="color: #ff4444;">游戏结束</h1>
+            <p class="screen-subtitle">英雄倒下了...</p>
+            <p style="color: #aaa; margin-bottom: 20px;">
+                到达层数: <span id="finalLevel">1</span> | 
+                金币收集: <span id="finalGold">0</span> |
+                击败敌人: <span id="finalKills">0</span>
+            </p>
+            <button class="menu-btn" id="retryBtn">再试一次</button>
+        </div>
+        
+        <!-- 胜利画面 -->
+        <div id="victoryScreen" class="hidden">
+            <h1 class="screen-title" style="color: #44ff44;">胜利!</h1>
+            <p class="screen-subtitle">你击败了最终Boss!</p>
+            <p style="color: #aaa; margin-bottom: 20px;">
+                通关层数: <span id="victoryLevel">10</span> | 
+                金币收集: <span id="victoryGold">0</span> |
+                击败敌人: <span id="victoryKills">0</span>
+            </p>
+            <button class="menu-btn" id="newGameBtn">新游戏</button>
+        </div>
+        
+        <!-- 背包面板 -->
+        <div id="inventoryPanel">
+            <h3 style="color: #ffd700; margin-bottom: 10px; text-align: center;">背包 (E关闭)</h3>
+            <div class="inventory-grid" id="inventoryGrid"></div>
+        </div>
+        
+        <!-- 装备面板 -->
+        <div id="equipmentPanel">
+            <h3 style="color: #ffd700; margin-bottom: 15px; text-align: center;">装备 (Q关闭)</h3>
+            <div class="equipment-slots" id="equipmentSlots"></div>
+        </div>
+        
+        <!-- 物品提示框 -->
+        <div class="item-tooltip" id="itemTooltip"></div>
+    </div>
+
+    <script>
+        // ==================== 游戏常量 ====================
+        const TILE_SIZE = 32;
+        const GRAVITY = 0.6;
+        const MAX_FALL_SPEED = 12;
+        const PLAYER_SPEED = 4;
+        const JUMP_FORCE = -12;
+        const MAX_LEVEL = 10;
+        
+        // ==================== 颜色定义 ====================
+        const COLORS = {
+            FLOOR: '#3d3d5c',
+            WALL: '#2a2a4a',
+            WALL_HIGHLIGHT: '#4a4a6a',
+            PLAYER: '#4dabf7',
+            PLAYER_DARK: '#1971c2',
+            ENEMY_SLIME: '#69db7c',
+            ENEMY_SKELETON: '#f8f9fa',
+            ENEMY_DEMON: '#ff6b6b',
+            BOSS: '#c92a2a',
+            GOLD: '#ffd700',
+            POTION: '#ff6b6b',
+            MANA_POTION: '#4dabf7',
+            STAIRS: '#8b4513',
+            STAIRS_HIGHLIGHT: '#a0522d',
+            PROJECTILE: '#ffd700',
+            MAGIC: '#be4bdb',
+            BACKGROUND: '#0f0f1f'
+        };
+
+        // ==================== 游戏状态 ====================
+        const GameState = {
+            MENU: 'menu',
+            PLAYING: 'playing',
+            PAUSED: 'paused',
+            GAME_OVER: 'gameOver',
+            VICTORY: 'victory'
+        };
+
+        // ==================== 物品类型 ====================
+        const ItemType = {
+            GOLD: 'gold',
+            HEALTH_POTION: 'healthPotion',
+            MANA_POTION: 'manaPotion',
+            WEAPON: 'weapon',
+            ARMOR: 'armor',
+            ACCESSORY: 'accessory',
+            THROWING_KNIFE: 'throwingKnife'
+        };
+
+        const EquipmentSlot = {
+            WEAPON: 'weapon',
+            ARMOR: 'armor',
+            ACCESSORY: 'accessory'
+        };
+
+        // ==================== 物品数据库 ====================
+        const ITEMS = {
+            gold: { name: '金币', type: ItemType.GOLD, value: 10, description: '闪闪发光的金币' },
+            healthPotion: { name: '生命药水', type: ItemType.HEALTH_POTION, heal: 30, description: '恢复30点生命值' },
+            manaPotion: { name: '魔力药水', type: ItemType.MANA_POTION, restore: 20, description: '恢复20点魔力值' },
+            throwingKnife: { name: '投掷飞刀', type: ItemType.THROWING_KNIFE, damage: 15, description: '可以投掷的锋利飞刀' },
+            
+            woodenSword: { name: '木剑', type: ItemType.WEAPON, slot: EquipmentSlot.WEAPON, attack: 5, rarity: 'common', description: '新手的第一把剑' },
+            ironSword: { name: '铁剑', type: ItemType.WEAPON, slot: EquipmentSlot.WEAPON, attack: 12, rarity: 'uncommon', description: '坚固的铁剑' },
+            steelSword: { name: '钢剑', type: ItemType.WEAPON, slot: EquipmentSlot.WEAPON, attack: 20, rarity: 'rare', description: '锋利的钢制长剑' },
+            legendaryBlade: { name: '传说之刃', type: ItemType.WEAPON, slot: EquipmentSlot.WEAPON, attack: 35, rarity: 'legendary', description: '蕴含古老力量的神秘之剑' },
+            
+            leatherArmor: { name: '皮甲', type: ItemType.ARMOR, slot: EquipmentSlot.ARMOR, defense: 3, rarity: 'common', description: '基础的皮革护甲' },
+            chainmail: { name: '锁子甲', type: ItemType.ARMOR, slot: EquipmentSlot.ARMOR, defense: 8, rarity: 'uncommon', description: '灵活的链甲' },
+            plateArmor: { name: '板甲', type: ItemType.ARMOR, slot: EquipmentSlot.ARMOR, defense: 15, rarity: 'rare', description: '重型钢板护甲' },
+            legendaryArmor: { name: '龙鳞甲', type: ItemType.ARMOR, slot: EquipmentSlot.ARMOR, defense: 25, rarity: 'legendary', description: '由龙鳞打造的传奇护甲' },
+            
+            copperRing: { name: '铜戒指', type: ItemType.ACCESSORY, slot: EquipmentSlot.ACCESSORY, attack: 2, defense: 1, rarity: 'common', description: '简单的铜戒指' },
+            silverAmulet: { name: '银护符', type: ItemType.ACCESSORY, slot: EquipmentSlot.ACCESSORY, attack: 5, defense: 3, rarity: 'uncommon', description: '带有魔力的银护符' },
+            goldRing: { name: '金戒指', type: ItemType.ACCESSORY, slot: EquipmentSlot.ACCESSORY, attack: 10, defense: 5, rarity: 'rare', description: '附魔的黄金戒指' },
+            legendaryAmulet: { name: '远古护符', type: ItemType.ACCESSORY, slot: EquipmentSlot.ACCESSORY, attack: 20, defense: 10, rarity: 'legendary', description: '远古文明留下的神秘护符' }
+        };
+
+        // ==================== 敌人类型 ====================
+        const ENEMY_TYPES = {
+            slime: {
+                name: '史莱姆',
+                health: 30,
+                damage: 5,
+                speed: 1,
+                color: COLORS.ENEMY_SLIME,
+                exp: 10,
+                goldDrop: [5, 15]
+            },
+            skeleton: {
+                name: '骷髅',
+                health: 50,
+                damage: 10,
+                speed: 2,
+                color: COLORS.ENEMY_SKELETON,
+                exp: 25,
+                goldDrop: [10, 25]
+            },
+            demon: {
+                name: '恶魔',
+                health: 80,
+                damage: 15,
+                speed: 2.5,
+                color: COLORS.ENEMY_DEMON,
+                exp: 50,
+                goldDrop: [20, 40]
+            }
+        };
+
+        const BOSS_TYPES = {
+            slimeKing: {
+                name: '史莱姆之王',
+                health: 200,
+                damage: 20,
+                speed: 1.5,
+                color: '#4caf50',
+                exp: 200,
+                goldDrop: [100, 200]
+            },
+            skeletonLord: {
+                name: '骷髅领主',
+                health: 350,
+                damage: 30,
+                speed: 2,
+                color: '#e0e0e0',
+                exp: 350,
+                goldDrop: [150, 300]
+            },
+            demonKing: {
+                name: '恶魔君主',
+                health: 500,
+                damage: 40,
+                speed: 2.5,
+                color: '#d32f2f',
+                exp: 500,
+                goldDrop: [250, 500]
+            },
+            finalBoss: {
+                name: '深渊霸主',
+                health: 1000,
+                damage: 50,
+                speed: 3,
+                color: '#7b1fa2',
+                exp: 1000,
+                goldDrop: [500, 1000]
+            }
+        };
+
+        // ==================== 游戏类 ====================
+        class Game {
+            constructor() {
+                this.canvas = document.getElementById('gameCanvas');
+                this.ctx = this.canvas.getContext('2d');
+                this.minimapCanvas = document.getElementById('minimapCanvas');
+                this.minimapCtx = this.minimapCanvas.getContext('2d');
+                
+                this.state = GameState.MENU;
+                this.currentLevel = 1;
+                this.totalGold = 0;
+                this.kills = 0;
+                
+                this.player = null;
+                this.map = null;
+                this.enemies = [];
+                this.items = [];
+                this.projectiles = [];
+                this.particles = [];
+                this.damageNumbers = [];
+                
+                this.keys = {};
+                this.lastTime = 0;
+                this.deltaTime = 0;
+                
+                this.camera = { x: 0, y: 0 };
+                this.currentBoss = null;
+                
+                this.messages = [];
+                this.maxMessages = 5;
+                
+                this.init();
+            }
+            
+            init() {
+                this.setupEventListeners();
+                this.setupUI();
+                this.gameLoop(0);
+            }
+            
+            setupEventListeners() {
+                document.addEventListener('keydown', (e) => {
+                    this.keys[e.key.toLowerCase()] = true;
+                    this.handleKeyPress(e.key.toLowerCase());
+                });
+                
+                document.addEventListener('keyup', (e) => {
+                    this.keys[e.key.toLowerCase()] = false;
+                });
+            }
+            
+            setupUI() {
+                document.getElementById('startBtn').onclick = () => this.startGame();
+                document.getElementById('resumeBtn').onclick = () => this.resumeGame();
+                document.getElementById('restartBtn').onclick = () => this.startGame();
+                document.getElementById('retryBtn').onclick = () => this.startGame();
+                document.getElementById('newGameBtn').onclick = () => this.startGame();
+            }
+            
+            handleKeyPress(key) {
+                if (this.state !== GameState.PLAYING) {
+                    if (key === 'escape') {
+                        if (this.state === GameState.PAUSED) {
+                            this.resumeGame();
+                        }
+                    }
+                    return;
+                }
+                
+                switch (key) {
+                    case 'j':
+                        this.playerAttack();
+                        break;
+                    case 'u':
+                        this.playerMagic();
+                        break;
+                    case 'i':
+                        this.playerThrow();
+                        break;
+                    case 'k':
+                        this.playerJump();
+                        break;
+                    case 'e':
+                        this.toggleInventory();
+                        break;
+                    case 'q':
+                        this.toggleEquipment();
+                        break;
+                    case 'escape':
+                        this.pauseGame();
+                        break;
+                }
+            }
+            
+            startGame() {
+                this.state = GameState.PLAYING;
+                this.currentLevel = 1;
+                this.totalGold = 0;
+                this.kills = 0;
+                this.messages = [];
+                this.currentBoss = null;
+                
+                this.createPlayer();
+                this.generateLevel();
+                
+                document.getElementById('menuScreen').classList.add('hidden');
+                document.getElementById('pauseScreen').classList.add('hidden');
+                document.getElementById('gameOverScreen').classList.add('hidden');
+                document.getElementById('victoryScreen').classList.add('hidden');
+                
+                this.addMessage('欢迎来到地下城！寻找楼梯前往下一层。');
+            }
+            
+            pauseGame() {
+                this.state = GameState.PAUSED;
+                document.getElementById('pauseScreen').classList.remove('hidden');
+            }
+            
+            resumeGame() {
+                this.state = GameState.PLAYING;
+                document.getElementById('pauseScreen').classList.add('hidden');
+            }
+            
+            gameOver() {
+                this.state = GameState.GAME_OVER;
+                document.getElementById('finalLevel').textContent = this.currentLevel;
+                document.getElementById('finalGold').textContent = this.totalGold;
+                document.getElementById('finalKills').textContent = this.kills;
+                document.getElementById('gameOverScreen').classList.remove('hidden');
+            }
+            
+            victory() {
+                this.state = GameState.VICTORY;
+                document.getElementById('victoryLevel').textContent = this.currentLevel;
+                document.getElementById('victoryGold').textContent = this.totalGold;
+                document.getElementById('victoryKills').textContent = this.kills;
+                document.getElementById('victoryScreen').classList.remove('hidden');
+            }
+            
+            createPlayer() {
+                this.player = {
+                    x: 0,
+                    y: 0,
+                    width: 28,
+                    height: 32,
+                    vx: 0,
+                    vy: 0,
+                    health: 100,
+                    maxHealth: 100,
+                    mana: 50,
+                    maxMana: 50,
+                    baseAttack: 10,
+                    baseDefense: 5,
+                    attack: 10,
+                    defense: 5,
+                    level: 1,
+                    exp: 0,
+                    expToNext: 50,
+                    gold: 0,
+                    facing: 1,
+                    isJumping: false,
+                    isAttacking: false,
+                    attackCooldown: 0,
+                    magicCooldown: 0,
+                    throwCooldown: 0,
+                    invincible: 0,
+                    inventory: [],
+                    maxInventory: 18,
+                    equipment: {
+                        [EquipmentSlot.WEAPON]: null,
+                        [EquipmentSlot.ARMOR]: null,
+                        [EquipmentSlot.ACCESSORY]: null
+                    },
+                    throwingKnives: 5,
+                    animFrame: 0,
+                    animTimer: 0
+                };
+                
+                this.addItemToInventory(this.createItem('woodenSword'));
+                this.addItemToInventory(this.createItem('leatherArmor'));
+                this.addItemToInventory(this.createItem('healthPotion'));
+                this.addItemToInventory(this.createItem('healthPotion'));
+                this.addItemToInventory(this.createItem('manaPotion'));
+                
+                this.equipItem(0);
+                this.equipItem(1);
+            }
+            
+            generateLevel() {
+                this.enemies = [];
+                this.items = [];
+                this.projectiles = [];
+                this.particles = [];
+                this.currentBoss = null;
+                
+                const mapWidth = 80 + this.currentLevel * 5;
+                const mapHeight = 25;
+                
+                this.map = new DungeonGenerator(mapWidth, mapHeight, this.currentLevel).generate();
+                
+                const spawnPoint = this.map.getSpawnPoint();
+                this.player.x = spawnPoint.x * TILE_SIZE;
+                this.player.y = spawnPoint.y * TILE_SIZE - this.player.height;
+                this.player.vx = 0;
+                this.player.vy = 0;
+                
+                this.spawnEnemies();
+                this.spawnItems();
+                
+                if (this.currentLevel === MAX_LEVEL) {
+                    this.spawnFinalBoss();
+                } else if (this.currentLevel % 3 === 0) {
+                    this.spawnBoss();
+                }
+                
+                this.updateUI();
+                this.addMessage(`进入地下城第 ${this.currentLevel} 层`);
+            }
+            
+            spawnEnemies() {
+                const enemyCount = 5 + this.currentLevel * 2;
+                const availableTypes = ['slime'];
+                
+                if (this.currentLevel >= 3) availableTypes.push('skeleton');
+                if (this.currentLevel >= 5) availableTypes.push('demon');
+                
+                for (let i = 0; i < enemyCount; i++) {
+                    const type = availableTypes[Math.floor(Math.random() * availableTypes.length)];
+                    const spawnPos = this.map.getRandomFloorTile();
+                    
+                    if (spawnPos) {
+                        const enemyData = ENEMY_TYPES[type];
+                        const levelMultiplier = 1 + (this.currentLevel - 1) * 0.2;
+                        
+                        this.enemies.push({
+                            x: spawnPos.x * TILE_SIZE,
+                            y: spawnPos.y * TILE_SIZE - 32,
+                            width: 28,
+                            height: 32,
+                            vx: 0,
+                            vy: 0,
+                            type: type,
+                            name: enemyData.name,
+                            health: Math.floor(enemyData.health * levelMultiplier),
+                            maxHealth: Math.floor(enemyData.health * levelMultiplier),
+                            damage: Math.floor(enemyData.damage * levelMultiplier),
+                            speed: enemyData.speed,
+                            color: enemyData.color,
+                            exp: Math.floor(enemyData.exp * levelMultiplier),
+                            goldDrop: enemyData.goldDrop.map(g => Math.floor(g * levelMultiplier)),
+                            facing: Math.random() > 0.5 ? 1 : -1,
+                            aiTimer: 0,
+                            aiState: 'patrol',
+                            attackCooldown: 0,
+                            isBoss: false,
+                            animFrame: 0,
+                            animTimer: 0
+                        });
+                    }
+                }
+            }
+            
+            spawnBoss() {
+                const bossTypes = ['slimeKing', 'skeletonLord', 'demonKing'];
+                const bossIndex = Math.min(Math.floor(this.currentLevel / 3) - 1, bossTypes.length - 1);
+                const bossType = bossTypes[bossIndex];
+                
+                const spawnPos = this.map.getRandomFloorTile();
+                if (!spawnPos) return;
+                
+                const bossData = BOSS_TYPES[bossType];
+                const levelMultiplier = 1 + (this.currentLevel - 1) * 0.15;
+                
+                const boss = {
+                    x: spawnPos.x * TILE_SIZE,
+                    y: spawnPos.y * TILE_SIZE - 64,
+                    width: 56,
+                    height: 64,
+                    vx: 0,
+                    vy: 0,
+                    type: bossType,
+                    name: bossData.name,
+                    health: Math.floor(bossData.health * levelMultiplier),
+                    maxHealth: Math.floor(bossData.health * levelMultiplier),
+                    damage: Math.floor(bossData.damage * levelMultiplier),
+                    speed: bossData.speed,
+                    color: bossData.color,
+                    exp: Math.floor(bossData.exp * levelMultiplier),
+                    goldDrop: bossData.goldDrop.map(g => Math.floor(g * levelMultiplier)),
+                    facing: -1,
+                    aiTimer: 0,
+                    aiState: 'idle',
+                    attackCooldown: 0,
+                    isBoss: true,
+                    animFrame: 0,
+                    animTimer: 0,
+                    specialAttackCooldown: 0
+                };
+                
+                this.enemies.push(boss);
+                this.currentBoss = boss;
+                this.addMessage(`警告！${bossData.name} 出现了！`);
+            }
+            
+            spawnFinalBoss() {
+                const spawnPos = this.map.getRandomFloorTile();
+                if (!spawnPos) return;
+                
+                const bossData = BOSS_TYPES.finalBoss;
+                
+                const boss = {
+                    x: spawnPos.x * TILE_SIZE,
+                    y: spawnPos.y * TILE_SIZE - 80,
+                    width: 64,
+                    height: 80,
+                    vx: 0,
+                    vy: 0,
+                    type: 'finalBoss',
+                    name: bossData.name,
+                    health: bossData.health,
+                    maxHealth: bossData.health,
+                    damage: bossData.damage,
+                    speed: bossData.speed,
+                    color: bossData.color,
+                    exp: bossData.exp,
+                    goldDrop: bossData.goldDrop,
+                    facing: -1,
+                    aiTimer: 0,
+                    aiState: 'idle',
+                    attackCooldown: 0,
+                    isBoss: true,
+                    isFinalBoss: true,
+                    animFrame: 0,
+                    animTimer: 0,
+                    specialAttackCooldown: 0
+                };
+                
+                this.enemies.push(boss);
+                this.currentBoss = boss;
+                this.addMessage(`最终Boss ${bossData.name} 现身了！`);
+            }
+            
+            spawnItems() {
+                const goldCount = 10 + this.currentLevel * 3;
+                for (let i = 0; i < goldCount; i++) {
+                    const pos = this.map.getRandomFloorTile();
+                    if (pos) {
+                        this.items.push({
+                            x: pos.x * TILE_SIZE + 8,
+                            y: pos.y * TILE_SIZE - 16,
+                            width: 16,
+                            height: 16,
+                            item: this.createItem('gold'),
+                            type: 'item'
+                        });
+                    }
+                }
+                
+                const potionCount = 3 + Math.floor(this.currentLevel / 2);
+                for (let i = 0; i < potionCount; i++) {
+                    const pos = this.map.getRandomFloorTile();
+                    if (pos) {
+                        const potionType = Math.random() > 0.6 ? 'manaPotion' : 'healthPotion';
+                        this.items.push({
+                            x: pos.x * TILE_SIZE + 4,
+                            y: pos.y * TILE_SIZE - 20,
+                            width: 24,
+                            height: 20,
+                            item: this.createItem(potionType),
+                            type: 'item'
+                        });
+                    }
+                }
+                
+                const knifeCount = 2 + Math.floor(this.currentLevel / 3);
+                for (let i = 0; i < knifeCount; i++) {
+                    const pos = this.map.getRandomFloorTile();
+                    if (pos) {
+                        this.items.push({
+                            x: pos.x * TILE_SIZE + 8,
+                            y: pos.y * TILE_SIZE - 12,
+                            width: 16,
+                            height: 12,
+                            item: this.createItem('throwingKnife'),
+                            type: 'item'
+                        });
+                    }
+                }
+                
+                if (Math.random() < 0.5 + this.currentLevel * 0.05) {
+                    this.spawnEquipmentItem();
+                }
+            }
+            
+            spawnEquipmentItem() {
+                const pos = this.map.getRandomFloorTile();
+                if (!pos) return;
+                
+                const equipmentPool = [];
+                const rarityChance = Math.random();
+                
+                if (this.currentLevel >= 8 && rarityChance < 0.1) {
+                    equipmentPool.push('legendaryBlade', 'legendaryArmor', 'legendaryAmulet');
+                } else if (this.currentLevel >= 5 && rarityChance < 0.25) {
+                    equipmentPool.push('steelSword', 'plateArmor', 'goldRing');
+                } else if (this.currentLevel >= 3 && rarityChance < 0.5) {
+                    equipmentPool.push('ironSword', 'chainmail', 'silverAmulet');
+                } else {
+                    equipmentPool.push('woodenSword', 'leatherArmor', 'copperRing');
+                }
+                
+                const itemKey = equipmentPool[Math.floor(Math.random() * equipmentPool.length)];
+                
+                this.items.push({
+                    x: pos.x * TILE_SIZE + 4,
+                    y: pos.y * TILE_SIZE - 28,
+                    width: 24,
+                    height: 28,
+                    item: this.createItem(itemKey),
+                    type: 'item'
+                });
+            }
+            
+            createItem(itemKey) {
+                const itemData = ITEMS[itemKey];
+                return {
+                    ...itemData,
+                    id: Date.now() + Math.random(),
+                    key: itemKey
+                };
+            }
+            
+            playerAttack() {
+                if (this.player.attackCooldown > 0 || this.player.isAttacking) return;
+                
+                this.player.isAttacking = true;
+                this.player.attackCooldown = 20;
+                
+                const attackRange = {
+                    x: this.player.facing > 0 ? this.player.x + this.player.width : this.player.x - 50,
+                    y: this.player.y,
+                    width: 50,
+                    height: this.player.height
+                };
+                
+                this.enemies.forEach(enemy => {
+                    if (this.checkCollision(attackRange, enemy)) {
+                        const damage = this.calculateDamage(this.player.attack, 0);
+                        this.damageEnemy(enemy, damage);
+                    }
+                });
+                
+                this.createAttackParticles(attackRange);
+                
+                setTimeout(() => {
+                    this.player.isAttacking = false;
+                }, 150);
+            }
+            
+            playerMagic() {
+                if (this.player.magicCooldown > 0 || this.player.mana < 15) return;
+                
+                this.player.mana -= 15;
+                this.player.magicCooldown = 60;
+                
+                const projectile = {
+                    x: this.player.x + (this.player.facing > 0 ? this.player.width : -16),
+                    y: this.player.y + this.player.height / 2 - 8,
+                    width: 16,
+                    height: 16,
+                    vx: this.player.facing * 8,
+                    vy: 0,
+                    damage: this.player.attack * 1.5,
+                    type: 'magic',
+                    color: COLORS.MAGIC,
+                    lifetime: 120,
+                    owner: 'player'
+                };
+                
+                this.projectiles.push(projectile);
+                this.createMagicParticles(this.player.x, this.player.y);
+                this.updateUI();
+            }
+            
+            playerThrow() {
+                if (this.player.throwCooldown > 0 || this.player.throwingKnives <= 0) {
+                    if (this.player.throwingKnives <= 0) {
+                        this.addMessage('没有飞刀了！');
+                    }
+                    return;
+                }
+                
+                this.player.throwingKnives--;
+                this.player.throwCooldown = 30;
+                
+                const projectile = {
+                    x: this.player.x + (this.player.facing > 0 ? this.player.width : -12),
+                    y: this.player.y + this.player.height / 2 - 6,
+                    width: 12,
+                    height: 6,
+                    vx: this.player.facing * 10,
+                    vy: -2,
+                    damage: ITEMS.throwingKnife.damage + this.player.attack * 0.5,
+                    type: 'knife',
+                    color: '#aaa',
+                    lifetime: 90,
+                    owner: 'player',
+                    affectedByGravity: true
+                };
+                
+                this.projectiles.push(projectile);
+                this.updateUI();
+            }
+            
+            playerJump() {
+                if (!this.player.isJumping) {
+                    this.player.vy = JUMP_FORCE;
+                    this.player.isJumping = true;
+                }
+            }
+            
+            calculateDamage(attackPower, defense) {
+                const baseDamage = Math.max(1, attackPower - defense);
+                const variance = Math.random() * 0.4 + 0.8;
+                return Math.floor(baseDamage * variance);
+            }
+            
+            damageEnemy(enemy, damage) {
+                enemy.health -= damage;
+                this.createDamageNumber(enemy.x + enemy.width / 2, enemy.y, damage, '#ff4444');
+                
+                const dx = enemy.x - this.player.x;
+                enemy.vx = (dx > 0 ? 1 : -1) * 5;
+                
+                if (enemy.health <= 0) {
+                    this.killEnemy(enemy);
+                }
+            }
+            
+            killEnemy(enemy) {
+                const index = this.enemies.indexOf(enemy);
+                if (index > -1) {
+                    this.enemies.splice(index, 1);
+                }
+                
+                this.kills++;
+                
+                const goldAmount = Math.floor(Math.random() * (enemy.goldDrop[1] - enemy.goldDrop[0] + 1)) + enemy.goldDrop[0];
+                this.player.gold += goldAmount;
+                this.totalGold += goldAmount;
+                
+                this.player.exp += enemy.exp;
+                this.checkLevelUp();
+                
+                if (Math.random() < 0.3) {
+                    const potionType = Math.random() > 0.5 ? 'healthPotion' : 'manaPotion';
+                    const droppedItem = {
+                        x: enemy.x,
+                        y: enemy.y,
+                        width: 24,
+                        height: 20,
+                        item: this.createItem(potionType),
+                        type: 'item'
+                    };
+                    this.items.push(droppedItem);
+                }
+                
+                if (enemy.isBoss) {
+                    this.currentBoss = null;
+                    document.getElementById('bossHealthBar').style.display = 'none';
+                    
+                    this.spawnBossReward(enemy);
+                    
+                    if (enemy.isFinalBoss) {
+                        setTimeout(() => this.victory(), 1000);
+                    } else {
+                        this.addMessage(`击败了 ${enemy.name}！获得丰厚奖励！`);
+                    }
+                }
+                
+                this.createDeathParticles(enemy.x + enemy.width / 2, enemy.y + enemy.height / 2, enemy.color);
+                this.addMessage(`击败了 ${enemy.name}，获得 ${goldAmount} 金币`);
+                this.updateUI();
+            }
+            
+            spawnBossReward(enemy) {
+                for (let i = 0; i < 5; i++) {
+                    const pos = {
+                        x: Math.floor(enemy.x / TILE_SIZE) + Math.floor(Math.random() * 5) - 2,
+                        y: Math.floor(enemy.y / TILE_SIZE) + 1
+                    };
+                    if (this.map.isFloor(pos.x, pos.y)) {
+                        this.items.push({
+                            x: pos.x * TILE_SIZE + 8,
+                            y: pos.y * TILE_SIZE - 16,
+                            width: 16,
+                            height: 16,
+                            item: this.createItem('gold'),
+                            type: 'item'
+                        });
+                    }
+                }
+                
+                const equipmentPool = [];
+                if (enemy.isFinalBoss) {
+                    equipmentPool.push('legendaryBlade', 'legendaryArmor', 'legendaryAmulet');
+                } else if (this.currentLevel >= 6) {
+                    equipmentPool.push('steelSword', 'plateArmor', 'goldRing');
+                } else {
+                    equipmentPool.push('ironSword', 'chainmail', 'silverAmulet');
+                }
+                
+                const itemKey = equipmentPool[Math.floor(Math.random() * equipmentPool.length)];
+                const dropPos = this.map.getRandomFloorTile();
+                if (dropPos) {
+                    this.items.push({
+                        x: dropPos.x * TILE_SIZE + 4,
+                        y: dropPos.y * TILE_SIZE - 28,
+                        width: 24,
+                        height: 28,
+                        item: this.createItem(itemKey),
+                        type: 'item'
+                    });
+                }
+            }
+            
+            checkLevelUp() {
+                while (this.player.exp >= this.player.expToNext) {
+                    this.player.exp -= this.player.expToNext;
+                    this.player.level++;
+                    this.player.expToNext = Math.floor(this.player.expToNext * 1.5);
+                    
+                    this.player.maxHealth += 10;
+                    this.player.health = this.player.maxHealth;
+                    this.player.maxMana += 5;
+                    this.player.mana = this.player.maxMana;
+                    this.player.baseAttack += 3;
+                    this.player.baseDefense += 2;
+                    
+                    this.updatePlayerStats();
+                    this.addMessage(`升级了！现在是 ${this.player.level} 级！`);
+                    this.createLevelUpParticles();
+                }
+            }
+            
+            damagePlayer(damage) {
+                if (this.player.invincible > 0) return;
+                
+                const actualDamage = this.calculateDamage(damage, this.player.defense);
+                this.player.health -= actualDamage;
+                this.player.invincible = 60;
+                
+                this.createDamageNumber(this.player.x + this.player.width / 2, this.player.y, actualDamage, '#ff4444');
+                
+                if (this.player.health <= 0) {
+                    this.player.health = 0;
+                    this.gameOver();
+                }
+                
+                this.updateUI();
+            }
+            
+            addItemToInventory(item) {
+                if (item.type === ItemType.GOLD) {
+                    this.player.gold += item.value;
+                    this.totalGold += item.value;
+                    this.updateUI();
+                    return true;
+                }
+                
+                if (item.type === ItemType.THROWING_KNIFE) {
+                    this.player.throwingKnives += 3;
+                    this.updateUI();
+                    return true;
+                }
+                
+                if (this.player.inventory.length >= this.player.maxInventory) {
+                    this.addMessage('背包已满！');
+                    return false;
+                }
+                
+                this.player.inventory.push(item);
+                this.updateInventoryUI();
+                return true;
+            }
+            
+            equipItem(index) {
+                if (index < 0 || index >= this.player.inventory.length) return;
+                
+                const item = this.player.inventory[index];
+                if (!item.slot) {
+                    this.useItem(index);
+                    return;
+                }
+                
+                const currentEquipped = this.player.equipment[item.slot];
+                
+                if (currentEquipped) {
+                    this.player.inventory.push(currentEquipped);
+                }
+                
+                this.player.equipment[item.slot] = item;
+                this.player.inventory.splice(index, 1);
+                
+                this.updatePlayerStats();
+                this.updateUI();
+                this.updateInventoryUI();
+                this.updateEquipmentUI();
+                this.addMessage(`装备了 ${item.name}`);
+            }
+            
+            useItem(index) {
+                if (index < 0 || index >= this.player.inventory.length) return;
+                
+                const item = this.player.inventory[index];
+                
+                if (item.type === ItemType.HEALTH_POTION) {
+                    if (this.player.health >= this.player.maxHealth) {
+                        this.addMessage('生命值已满！');
+                        return;
+                    }
+                    this.player.health = Math.min(this.player.maxHealth, this.player.health + item.heal);
+                    this.player.inventory.splice(index, 1);
+                    this.addMessage(`使用了 ${item.name}，恢复 ${item.heal} 生命值`);
+                    this.createHealParticles();
+                } else if (item.type === ItemType.MANA_POTION) {
+                    if (this.player.mana >= this.player.maxMana) {
+                        this.addMessage('魔力值已满！');
+                        return;
+                    }
+                    this.player.mana = Math.min(this.player.maxMana, this.player.mana + item.restore);
+                    this.player.inventory.splice(index, 1);
+                    this.addMessage(`使用了 ${item.name}，恢复 ${item.restore} 魔力值`);
+                }
+                
+                this.updateUI();
+                this.updateInventoryUI();
+            }
+            
+            updatePlayerStats() {
+                this.player.attack = this.player.baseAttack;
+                this.player.defense = this.player.baseDefense;
+                
+                Object.values(this.player.equipment).forEach(item => {
+                    if (item) {
+                        if (item.attack) this.player.attack += item.attack;
+                        if (item.defense) this.player.defense += item.defense;
+                    }
+                });
+            }
+            
+            checkCollision(a, b) {
+                return a.x < b.x + b.width &&
+                       a.x + a.width > b.x &&
+                       a.y < b.y + b.height &&
+                       a.y + a.height > b.y;
+            }
+            
+            checkMapCollision(entity, dx, dy) {
+                const newX = entity.x + dx;
+                const newY = entity.y + dy;
+                
+                const left = Math.floor(newX / TILE_SIZE);
+                const right = Math.floor((newX + entity.width - 1) / TILE_SIZE);
+                const top = Math.floor(newY / TILE_SIZE);
+                const bottom = Math.floor((newY + entity.height - 1) / TILE_SIZE);
+                
+                for (let y = top; y <= bottom; y++) {
+                    for (let x = left; x <= right; x++) {
+                        if (this.map.isWall(x, y)) {
+                            return true;
+                        }
+                    }
+                }
+                return false;
+            }
+            
+            isOnGround(entity) {
+                const left = Math.floor(entity.x / TILE_SIZE);
+                const right = Math.floor((entity.x + entity.width - 1) / TILE_SIZE);
+                const bottom = Math.floor((entity.y + entity.height) / TILE_SIZE);
+                
+                for (let x = left; x <= right; x++) {
+                    if (this.map.isFloor(x, bottom)) {
+                        return true;
+                    }
+                }
+                return false;
+            }
+            
+            checkStairs() {
+                const centerX = Math.floor((this.player.x + this.player.width / 2) / TILE_SIZE);
+                const bottomY = Math.floor((this.player.y + this.player.height) / TILE_SIZE);
+                
+                if (this.map.isStairs(centerX, bottomY)) {
+                    if (this.currentLevel >= MAX_LEVEL && this.currentBoss) {
+                        this.addMessage('必须先击败最终Boss！');
+                        return;
+                    }
+                    
+                    this.currentLevel++;
+                    if (this.currentLevel > MAX_LEVEL) {
+                        this.victory();
+                    } else {
+                        this.generateLevel();
+                    }
+                }
+            }
+            
+            update(deltaTime) {
+                if (this.state !== GameState.PLAYING) return;
+                
+                this.updatePlayer(deltaTime);
+                this.updateEnemies(deltaTime);
+                this.updateProjectiles(deltaTime);
+                this.updateParticles(deltaTime);
+                this.updateCooldowns();
+                this.updateCamera();
+                this.checkItemPickup();
+                this.checkStairs();
+            }
+            
+            updatePlayer(deltaTime) {
+                if (this.keys['arrowleft'] || this.keys['a']) {
+                    this.player.vx = -PLAYER_SPEED;
+                    this.player.facing = -1;
+                } else if (this.keys['arrowright'] || this.keys['d']) {
+                    this.player.vx = PLAYER_SPEED;
+                    this.player.facing = 1;
+                } else {
+                    this.player.vx = 0;
+                }
+                
+                if (this.player.vy < MAX_FALL_SPEED) {
+                    this.player.vy += GRAVITY;
+                }
+                
+                if (this.player.vx !== 0) {
+                    if (!this.checkMapCollision(this.player, this.player.vx, 0)) {
+                        this.player.x += this.player.vx;
+                    }
+                }
+                
+                if (!this.checkMapCollision(this.player, 0, this.player.vy)) {
+                    this.player.y += this.player.vy;
+                    if (this.player.vy > 0) {
+                        this.player.isJumping = true;
+                    }
+                } else {
+                    if (this.player.vy > 0) {
+                        this.player.isJumping = false;
+                        this.player.y = Math.floor((this.player.y + this.player.height) / TILE_SIZE) * TILE_SIZE - this.player.height;
+                    }
+                    this.player.vy = 0;
+                }
+                
+                this.player.animTimer += deltaTime;
+                if (this.player.animTimer > 150) {
+                    this.player.animTimer = 0;
+                    this.player.animFrame = (this.player.animFrame + 1) % 4;
+                }
+                
+                if (this.player.invincible > 0) {
+                    this.player.invincible--;
+                }
+            }
+            
+            updateEnemies(deltaTime) {
+                this.enemies.forEach(enemy => {
+                    this.updateEnemyAI(enemy, deltaTime);
+                    
+                    if (enemy.vy < MAX_FALL_SPEED) {
+                        enemy.vy += GRAVITY;
+                    }
+                    
+                    enemy.vx *= 0.9;
+                    
+                    if (Math.abs(enemy.vx) > 0.1) {
+                        if (!this.checkMapCollision(enemy, enemy.vx, 0)) {
+                            enemy.x += enemy.vx;
+                        }
+                    }
+                    
+                    if (!this.checkMapCollision(enemy, 0, enemy.vy)) {
+                        enemy.y += enemy.vy;
+                    } else {
+                        if (enemy.vy > 0) {
+                            enemy.y = Math.floor((enemy.y + enemy.height) / TILE_SIZE) * TILE_SIZE - enemy.height;
+                        }
+                        enemy.vy = 0;
+                    }
+                    
+                    if (this.checkCollision(this.player, enemy)) {
+                        if (enemy.attackCooldown <= 0) {
+                            this.damagePlayer(enemy.damage);
+                            enemy.attackCooldown = 60;
+                        }
+                    }
+                    
+                    if (enemy.attackCooldown > 0) {
+                        enemy.attackCooldown--;
+                    }
+                    
+                    enemy.animTimer += deltaTime;
+                    if (enemy.animTimer > 200) {
+                        enemy.animTimer = 0;
+                        enemy.animFrame = (enemy.animFrame + 1) % 2;
+                    }
+                });
+                
+                if (this.currentBoss) {
+                    document.getElementById('bossName').textContent = this.currentBoss.name;
+                    const healthPercent = (this.currentBoss.health / this.currentBoss.maxHealth) * 100;
+                    document.getElementById('bossBarFill').style.width = healthPercent + '%';
+                    document.getElementById('bossHealthBar').style.display = 'block';
+                }
+            }
+            
+            updateEnemyAI(enemy, deltaTime) {
+                const dx = this.player.x - enemy.x;
+                const dy = this.player.y - enemy.y;
+                const distance = Math.sqrt(dx * dx + dy * dy);
+                
+                enemy.aiTimer += deltaTime;
+                
+                if (distance < 400) {
+                    enemy.aiState = 'chase';
+                    enemy.facing = dx > 0 ? 1 : -1;
+                    
+                    if (distance > 50) {
+                        const moveAmount = enemy.speed * enemy.facing;
+                        if (!this.checkMapCollision(enemy, moveAmount, 0)) {
+                            enemy.vx = moveAmount;
+                        }
+                    }
+                    
+                    if (enemy.isBoss && enemy.specialAttackCooldown <= 0 && distance < 300) {
+                        this.bossSpecialAttack(enemy);
+                        enemy.specialAttackCooldown = 120;
+                    }
+                } else {
+                    enemy.aiState = 'patrol';
+                    
+                    if (enemy.aiTimer > 2000) {
+                        enemy.aiTimer = 0;
+                        enemy.facing *= -1;
+                    }
+                    
+                    const moveAmount = enemy.speed * 0.5 * enemy.facing;
+                    if (!this.checkMapCollision(enemy, moveAmount, 0)) {
+                        enemy.vx = moveAmount;
+                    }
+                }
+                
+                if (enemy.specialAttackCooldown > 0) {
+                    enemy.specialAttackCooldown--;
+                }
+            }
+            
+            bossSpecialAttack(enemy) {
+                const directions = [
+                    { x: 1, y: 0 },
+                    { x: -1, y: 0 },
+                    { x: 0.7, y: -0.7 },
+                    { x: -0.7, y: -0.7 }
+                ];
+                
+                directions.forEach(dir => {
+                    const projectile = {
+                        x: enemy.x + enemy.width / 2,
+                        y: enemy.y + enemy.height / 2,
+                        width: 12,
+                        height: 12,
+                        vx: dir.x * 5,
+                        vy: dir.y * 5,
+                        damage: enemy.damage * 0.5,
+                        type: 'enemy_magic',
+                        color: enemy.color,
+                        lifetime: 120,
+                        owner: 'enemy'
+                    };
+                    this.projectiles.push(projectile);
+                });
+                
+                this.addMessage(`${enemy.name} 释放了特殊攻击！`);
+            }
+            
+            updateProjectiles(deltaTime) {
+                for (let i = this.projectiles.length - 1; i >= 0; i--) {
+                    const proj = this.projectiles[i];
+                    
+                    if (proj.affectedByGravity) {
+                        proj.vy += GRAVITY * 0.5;
+                    }
+                    
+                    proj.x += proj.vx;
+                    proj.y += proj.vy;
+                    proj.lifetime--;
+                    
+                    const tileX = Math.floor(proj.x / TILE_SIZE);
+                    const tileY = Math.floor(proj.y / TILE_SIZE);
+                    
+                    if (this.map.isWall(tileX, tileY) || proj.lifetime <= 0) {
+                        this.projectiles.splice(i, 1);
+                        continue;
+                    }
+                    
+                    if (proj.owner === 'player') {
+                        for (let j = this.enemies.length - 1; j >= 0; j--) {
+                            const enemy = this.enemies[j];
+                            if (this.checkCollision(proj, enemy)) {
+                                this.damageEnemy(enemy, proj.damage);
+                                this.projectiles.splice(i, 1);
+                                break;
+                            }
+                        }
+                    } else if (proj.owner === 'enemy') {
+                        if (this.checkCollision(proj, this.player)) {
+                            this.damagePlayer(proj.damage);
+                            this.projectiles.splice(i, 1);
+                        }
+                    }
+                }
+            }
+            
+            updateParticles(deltaTime) {
+                for (let i = this.particles.length - 1; i >= 0; i--) {
+                    const p = this.particles[i];
+                    
+                    p.x += p.vx;
+                    p.y += p.vy;
+                    p.vy += p.gravity || 0;
+                    p.life--;
+                    p.alpha = p.life / p.maxLife;
+                    
+                    if (p.life <= 0) {
+                        this.particles.splice(i, 1);
+                    }
+                }
+            }
+            
+            updateCooldowns() {
+                if (this.player.attackCooldown > 0) {
+                    this.player.attackCooldown--;
+                }
+                if (this.player.magicCooldown > 0) {
+                    this.player.magicCooldown--;
+                }
+                if (this.player.throwCooldown > 0) {
+                    this.player.throwCooldown--;
+                }
+            }
+            
+            updateCamera() {
+                const targetX = this.player.x - this.canvas.width / 2 + this.player.width / 2;
+                const targetY = this.player.y - this.canvas.height / 2 + this.player.height / 2;
+                
+                this.camera.x += (targetX - this.camera.x) * 0.1;
+                this.camera.y += (targetY - this.camera.y) * 0.1;
+                
+                this.camera.x = Math.max(0, Math.min(this.camera.x, this.map.width * TILE_SIZE - this.canvas.width));
+                this.camera.y = Math.max(0, Math.min(this.camera.y, this.map.height * TILE_SIZE - this.canvas.height));
+            }
+            
+            checkItemPickup() {
+                for (let i = this.items.length - 1; i >= 0; i--) {
+                    const item = this.items[i];
+                    if (this.checkCollision(this.player, item)) {
+                        if (this.addItemToInventory(item.item)) {
+                            this.items.splice(i, 1);
+                            this.createPickupParticles(item.x, item.y);
+                        }
+                    }
+                }
+            }
+            
+            createAttackParticles(attackRange) {
+                for (let i = 0; i < 8; i++) {
+                    this.particles.push({
+                        x: attackRange.x + Math.random() * attackRange.width,
+                        y: attackRange.y + Math.random() * attackRange.height,
+                        vx: (Math.random() - 0.5) * 6,
+                        vy: (Math.random() - 0.5) * 6,
+                        size: Math.random() * 4 + 2,
+                        color: '#ffd700',
+                        life: 20,
+                        maxLife: 20,
+                        alpha: 1,
+                        gravity: 0.1
+                    });
+                }
+            }
+            
+            createMagicParticles(x, y) {
+                for (let i = 0; i < 15; i++) {
+                    const angle = (i / 15) * Math.PI * 2;
+                    this.particles.push({
+                        x: x + this.player.width / 2,
+                        y: y + this.player.height / 2,
+                        vx: Math.cos(angle) * 4,
+                        vy: Math.sin(angle) * 4,
+                        size: Math.random() * 5 + 3,
+                        color: COLORS.MAGIC,
+                        life: 30,
+                        maxLife: 30,
+                        alpha: 1,
+                        gravity: 0
+                    });
+                }
+            }
+            
+            createDeathParticles(x, y, color) {
+                for (let i = 0; i < 20; i++) {
+                    this.particles.push({
+                        x: x,
+                        y: y,
+                        vx: (Math.random() - 0.5) * 8,
+                        vy: (Math.random() - 1) * 6,
+                        size: Math.random() * 6 + 3,
+                        color: color,
+                        life: 40,
+                        maxLife: 40,
+                        alpha: 1,
+                        gravity: 0.2
+                    });
+                }
+            }
+            
+            createDamageNumber(x, y, damage, color) {
+                this.damageNumbers.push({
+                    x: x,
+                    y: y,
+                    damage: damage,
+                    color: color,
+                    life: 60,
+                    maxLife: 60,
+                    vy: -2
+                });
+            }
+            
+            createPickupParticles(x, y) {
+                for (let i = 0; i < 10; i++) {
+                    this.particles.push({
+                        x: x + 8,
+                        y: y + 8,
+                        vx: (Math.random() - 0.5) * 4,
+                        vy: -Math.random() * 3 - 1,
+                        size: Math.random() * 4 + 2,
+                        color: '#ffd700',
+                        life: 25,
+                        maxLife: 25,
+                        alpha: 1,
+                        gravity: 0.15
+                    });
+                }
+            }
+            
+            createHealParticles() {
+                for (let i = 0; i < 12; i++) {
+                    this.particles.push({
+                        x: this.player.x + this.player.width / 2,
+                        y: this.player.y + this.player.height / 2,
+                        vx: (Math.random() - 0.5) * 2,
+                        vy: -Math.random() * 3 - 1,
+                        size: Math.random() * 5 + 3,
+                        color: '#69db7c',
+                        life: 40,
+                        maxLife: 40,
+                        alpha: 1,
+                        gravity: -0.05
+                    });
+                }
+            }
+            
+            createLevelUpParticles() {
+                for (let i = 0; i < 30; i++) {
+                    const angle = (i / 30) * Math.PI * 2;
+                    this.particles.push({
+                        x: this.player.x + this.player.width / 2,
+                        y: this.player.y + this.player.height / 2,
+                        vx: Math.cos(angle) * 6,
+                        vy: Math.sin(angle) * 6,
+                        size: Math.random() * 6 + 4,
+                        color: '#ffd700',
+                        life: 60,
+                        maxLife: 60,
+                        alpha: 1,
+                        gravity: 0
+                    });
+                }
+            }
+            
+            addMessage(text) {
+                this.messages.unshift(text);
+                if (this.messages.length > this.maxMessages) {
+                    this.messages.pop();
+                }
+                this.updateMessageLog();
+            }
+            
+            updateMessageLog() {
+                const log = document.getElementById('messageLog');
+                log.innerHTML = this.messages.map((msg, i) => 
+                    `<div class="message-item" style="opacity: ${1 - i * 0.15}">${msg}</div>`
+                ).join('');
+            }
+            
+            updateUI() {
+                const healthPercent = (this.player.health / this.player.maxHealth) * 100;
+                const manaPercent = (this.player.mana / this.player.maxMana) * 100;
+                
+                document.getElementById('healthBar').style.width = healthPercent + '%';
+                document.getElementById('healthText').textContent = `${Math.floor(this.player.health)}/${this.player.maxHealth}`;
+                
+                document.getElementById('manaBar').style.width = manaPercent + '%';
+                document.getElementById('manaText').textContent = `${Math.floor(this.player.mana)}/${this.player.maxMana}`;
+                
+                document.getElementById('goldCount').textContent = this.player.gold;
+                document.getElementById('attackStat').textContent = this.player.attack;
+                document.getElementById('defenseStat').textContent = this.player.defense;
+                document.getElementById('playerLevel').textContent = this.player.level;
+                document.getElementById('currentLevel').textContent = this.currentLevel;
+                
+                this.updateSkillCooldowns();
+            }
+            
+            updateSkillCooldowns() {
+                const attackCooldown = document.getElementById('attackCooldown');
+                const magicCooldown = document.getElementById('magicCooldown');
+                const throwCooldown = document.getElementById('throwCooldown');
+                
+                if (this.player.attackCooldown > 0) {
+                    attackCooldown.classList.remove('hidden');
+                    attackCooldown.textContent = Math.ceil(this.player.attackCooldown / 60);
+                } else {
+                    attackCooldown.classList.add('hidden');
+                }
+                
+                if (this.player.magicCooldown > 0) {
+                    magicCooldown.classList.remove('hidden');
+                    magicCooldown.textContent = Math.ceil(this.player.magicCooldown / 60);
+                } else {
+                    magicCooldown.classList.add('hidden');
+                }
+                
+                if (this.player.throwCooldown > 0) {
+                    throwCooldown.classList.remove('hidden');
+                    throwCooldown.textContent = Math.ceil(this.player.throwCooldown / 60);
+                } else {
+                    throwCooldown.classList.add('hidden');
+                }
+            }
+            
+            toggleInventory() {
+                const panel = document.getElementById('inventoryPanel');
+                panel.style.display = panel.style.display === 'none' ? 'block' : 'none';
+                if (panel.style.display === 'block') {
+                    this.updateInventoryUI();
+                }
+            }
+            
+            toggleEquipment() {
+                const panel = document.getElementById('equipmentPanel');
+                panel.style.display = panel.style.display === 'none' ? 'block' : 'none';
+                if (panel.style.display === 'block') {
+                    this.updateEquipmentUI();
+                }
+            }
+            
+            updateInventoryUI() {
+                const grid = document.getElementById('inventoryGrid');
+                grid.innerHTML = '';
+                
+                for (let i = 0; i < this.player.maxInventory; i++) {
+                    const slot = document.createElement('div');
+                    slot.className = 'inventory-slot';
+                    
+                    if (i < this.player.inventory.length) {
+                        const item = this.player.inventory[i];
+                        slot.innerHTML = this.getItemIcon(item);
+                        slot.dataset.index = i;
+                        
+                        slot.onclick = () => {
+                            this.equipItem(i);
+                        };
+                        
+                        slot.onmouseenter = (e) => {
+                            this.showItemTooltip(item, e);
+                        };
+                        
+                        slot.onmouseleave = () => {
+                            this.hideItemTooltip();
+                        };
+                    }
+                    
+                    grid.appendChild(slot);
+                }
+            }
+            
+            updateEquipmentUI() {
+                const slots = document.getElementById('equipmentSlots');
+                slots.innerHTML = '';
+                
+                const equipmentTypes = [
+                    { key: EquipmentSlot.WEAPON, label: '武器' },
+                    { key: EquipmentSlot.ARMOR, label: '护甲' },
+                    { key: EquipmentSlot.ACCESSORY, label: '饰品' }
+                ];
+                
+                equipmentTypes.forEach(type => {
+                    const slot = document.createElement('div');
+                    slot.className = 'equipment-slot';
+                    
+                    const label = document.createElement('div');
+                    label.className = 'equipment-slot-label';
+                    label.textContent = type.label;
+                    slot.appendChild(label);
+                    
+                    const item = this.player.equipment[type.key];
+                    if (item) {
+                        slot.innerHTML += this.getItemIcon(item);
+                        
+                        slot.onclick = () => {
+                            this.unequipItem(type.key);
+                        };
+                        
+                        slot.onmouseenter = (e) => {
+                            this.showItemTooltip(item, e);
+                        };
+                        
+                        slot.onmouseleave = () => {
+                            this.hideItemTooltip();
+                        };
+                    }
+                    
+                    slots.appendChild(slot);
+                });
+            }
+            
+            unequipItem(slotKey) {
+                const item = this.player.equipment[slotKey];
+                if (!item) return;
+                
+                if (this.player.inventory.length >= this.player.maxInventory) {
+                    this.addMessage('背包已满！');
+                    return;
+                }
+                
+                this.player.inventory.push(item);
+                this.player.equipment[slotKey] = null;
+                
+                this.updatePlayerStats();
+                this.updateUI();
+                this.updateInventoryUI();
+                this.updateEquipmentUI();
+                this.addMessage(`卸下了 ${item.name}`);
+            }
+            
+            getItemIcon(item) {
+                const icons = {
+                    [ItemType.GOLD]: '💰',
+                    [ItemType.HEALTH_POTION]: '🧪',
+                    [ItemType.MANA_POTION]: '💎',
+                    [ItemType.WEAPON]: '⚔️',
+                    [ItemType.ARMOR]: '🛡️',
+                    [ItemType.ACCESSORY]: '💍',
+                    [ItemType.THROWING_KNIFE]: '🗡️'
+                };
+                
+                const colors = {
+                    common: '#888',
+                    uncommon: '#69db7c',
+                    rare: '#4dabf7',
+                    legendary: '#ffd700'
+                };
+                
+                const color = item.rarity ? colors[item.rarity] : '#fff';
+                
+                return `<span style="font-size: 24px; color: ${color}; text-shadow: 1px 1px 2px rgba(0,0,0,0.5);">${icons[item.type] || '❓'}</span>`;
+            }
+            
+            showItemTooltip(item, event) {
+                const tooltip = document.getElementById('itemTooltip');
+                
+                let statsHtml = '';
+                if (item.attack) statsHtml += `攻击: +${item.attack}<br>`;
+                if (item.defense) statsHtml += `防御: +${item.defense}<br>`;
+                if (item.heal) statsHtml += `恢复: ${item.heal} 生命值<br>`;
+                if (item.restore) statsHtml += `恢复: ${item.restore} 魔力值<br>`;
+                if (item.damage) statsHtml += `伤害: ${item.damage}<br>`;
+                if (item.value) statsHtml += `价值: ${item.value} 金币<br>`;
+                
+                const rarityColors = {
+                    common: '#888',
+                    uncommon: '#69db7c',
+                    rare: '#4dabf7',
+                    legendary: '#ffd700'
+                };
+                
+                const rarityNames = {
+                    common: '普通',
+                    uncommon: '优秀',
+                    rare: '稀有',
+                    legendary: '传说'
+                };
+                
+                const rarityHtml = item.rarity ? 
+                    `<span style="color: ${rarityColors[item.rarity]}">[${rarityNames[item.rarity]}]</span>` : '';
+                
+                tooltip.innerHTML = `
+                    <div class="item-name">${item.name} ${rarityHtml}</div>
+                    <div class="item-stats">${statsHtml}</div>
+                    <div class="item-desc">${item.description}</div>
+                `;
+                
+                tooltip.style.display = 'block';
+                tooltip.style.left = (event.pageX + 10) + 'px';
+                tooltip.style.top = (event.pageY + 10) + 'px';
+            }
+            
+            hideItemTooltip() {
+                const tooltip = document.getElementById('itemTooltip');
+                tooltip.style.display = 'none';
+            }
+            
+            render() {
+                this.ctx.fillStyle = COLORS.BACKGROUND;
+                this.ctx.fillRect(0, 0, this.canvas.width, this.canvas.height);
+                
+                if (this.state === GameState.PLAYING || this.state === GameState.PAUSED) {
+                    this.ctx.save();
+                    this.ctx.translate(-this.camera.x, -this.camera.y);
+                    
+                    this.renderMap();
+                    this.renderItems();
+                    this.renderEnemies();
+                    this.renderPlayer();
+                    this.renderProjectiles();
+                    this.renderParticles();
+                    this.renderDamageNumbers();
+                    
+                    this.ctx.restore();
+                    this.renderMinimap();
+                }
+            }
+            
+            renderMap() {
+                const startX = Math.floor(this.camera.x / TILE_SIZE);
+                const startY = Math.floor(this.camera.y / TILE_SIZE);
+                const endX = Math.ceil((this.camera.x + this.canvas.width) / TILE_SIZE);
+                const endY = Math.ceil((this.camera.y + this.canvas.height) / TILE_SIZE);
+                
+                for (let y = startY; y <= endY; y++) {
+                    for (let x = startX; x <= endX; x++) {
+                        if (x < 0 || x >= this.map.width || y < 0 || y >= this.map.height) continue;
+                        
+                        const tile = this.map.tiles[y][x];
+                        const px = x * TILE_SIZE;
+                        const py = y * TILE_SIZE;
+                        
+                        if (tile === this.map.TILE.WALL) {
+                            this.ctx.fillStyle = COLORS.WALL;
+                            this.ctx.fillRect(px, py, TILE_SIZE, TILE_SIZE);
+                            
+                            this.ctx.fillStyle = COLORS.WALL_HIGHLIGHT;
+                            this.ctx.fillRect(px, py, TILE_SIZE, 2);
+                            this.ctx.fillRect(px, py, 2, TILE_SIZE);
+                            
+                            this.ctx.fillStyle = '#1a1a2e';
+                            this.ctx.fillRect(px + 4, py + 4, 8, 8);
+                            this.ctx.fillRect(px + 20, py + 20, 8, 8);
+                        } else if (tile === this.map.TILE.FLOOR) {
+                            this.ctx.fillStyle = COLORS.FLOOR;
+                            this.ctx.fillRect(px, py, TILE_SIZE, TILE_SIZE);
+                            
+                            if ((x + y) % 2 === 0) {
+                                this.ctx.fillStyle = 'rgba(255,255,255,0.02)';
+                                this.ctx.fillRect(px, py, TILE_SIZE, TILE_SIZE);
+                            }
+                        } else if (tile === this.map.TILE.STAIRS) {
+                            this.ctx.fillStyle = COLORS.FLOOR;
+                            this.ctx.fillRect(px, py, TILE_SIZE, TILE_SIZE);
+                            
+                            this.ctx.fillStyle = COLORS.STAIRS;
+                            for (let i = 0; i < 4; i++) {
+                                this.ctx.fillRect(px, py + i * 8, TILE_SIZE - i * 8, 8);
+                            }
+                            
+                            this.ctx.fillStyle = COLORS.STAIRS_HIGHLIGHT;
+                            for (let i = 0; i < 4; i++) {
+                                this.ctx.fillRect(px, py + i * 8, TILE_SIZE - i * 8, 2);
+                            }
+                        }
+                    }
+                }
+            }
+            
+            renderItems() {
+                this.items.forEach(item => {
+                    const itemData = item.item;
+                    
+                    this.ctx.save();
+                    const floatOffset = Math.sin(Date.now() / 300 + item.x) * 3;
+                    this.ctx.translate(item.x + item.width / 2, item.y + item.height / 2 + floatOffset);
+                    
+                    if (itemData.rarity === 'legendary') {
+                        this.ctx.shadowColor = '#ffd700';
+                        this.ctx.shadowBlur = 15;
+                    } else if (itemData.rarity === 'rare') {
+                        this.ctx.shadowColor = '#4dabf7';
+                        this.ctx.shadowBlur = 10;
+                    }
+                    
+                    this.ctx.font = `${item.width}px Arial`;
+                    this.ctx.textAlign = 'center';
+                    this.ctx.textBaseline = 'middle';
+                    
+                    const icons = {
+                        [ItemType.GOLD]: '💰',
+                        [ItemType.HEALTH_POTION]: '🧪',
+                        [ItemType.MANA_POTION]: '💎',
+                        [ItemType.WEAPON]: '⚔️',
+                        [ItemType.ARMOR]: '🛡️',
+                        [ItemType.ACCESSORY]: '💍',
+                        [ItemType.THROWING_KNIFE]: '🗡️'
+                    };
+                    
+                    this.ctx.fillText(icons[itemData.type] || '❓', 0, 0);
+                    this.ctx.restore();
+                });
+            }
+            
+            renderPlayer() {
+                this.ctx.save();
+                this.ctx.translate(this.player.x + this.player.width / 2, this.player.y + this.player.height / 2);
+                
+                if (this.player.invincible > 0 && Math.floor(this.player.invincible / 5) % 2 === 0) {
+                    this.ctx.globalAlpha = 0.5;
+                }
+                
+                if (this.player.facing < 0) {
+                    this.ctx.scale(-1, 1);
+                }
+                
+                const bodyColor = COLORS.PLAYER;
+                const darkColor = COLORS.PLAYER_DARK;
+                
+                this.ctx.fillStyle = bodyColor;
+                this.ctx.fillRect(-10, -8, 20, 24);
+                
+                this.ctx.fillStyle = '#ffd8b1';
+                this.ctx.fillRect(-8, -16, 16, 12);
+                
+                this.ctx.fillStyle = '#333';
+                this.ctx.fillRect(2, -13, 4, 4);
+                
+                this.ctx.fillStyle = '#8B4513';
+                this.ctx.fillRect(-8, -16, 16, 4);
+                
+                const legOffset = Math.sin(this.player.animFrame * 0.5) * 3;
+                this.ctx.fillStyle = darkColor;
+                this.ctx.fillRect(-8, 16, 6, 10 + legOffset);
+                this.ctx.fillRect(2, 16, 6, 10 - legOffset);
+                
+                if (this.player.isAttacking) {
+                    this.ctx.fillStyle = '#888';
+                    this.ctx.fillRect(10, -4, 20, 4);
+                    this.ctx.fillStyle = '#ffd700';
+                    this.ctx.fillRect(25, -6, 8, 8);
+                } else {
+                    this.ctx.fillStyle = '#888';
+                    this.ctx.fillRect(10, 0, 12, 3);
+                }
+                
+                if (this.player.equipment[EquipmentSlot.ARMOR]) {
+                    this.ctx.strokeStyle = '#666';
+                    this.ctx.lineWidth = 2;
+                    this.ctx.strokeRect(-10, -8, 20, 24);
+                }
+                
+                this.ctx.restore();
+            }
+            
+            renderEnemies() {
+                this.enemies.forEach(enemy => {
+                    this.ctx.save();
+                    this.ctx.translate(enemy.x + enemy.width / 2, enemy.y + enemy.height / 2);
+                    
+                    if (enemy.facing < 0) {
+                        this.ctx.scale(-1, 1);
+                    }
+                    
+                    if (enemy.isBoss) {
+                        this.ctx.shadowColor = enemy.color;
+                        this.ctx.shadowBlur = 20;
+                    }
+                    
+                    const bounce = Math.sin(Date.now() / 200) * 2;
+                    
+                    if (enemy.type === 'slime' || enemy.type === 'slimeKing') {
+                        this.ctx.fillStyle = enemy.color;
+                        this.ctx.beginPath();
+                        const squish = 1 + Math.abs(bounce) * 0.05;
+                        this.ctx.ellipse(0, bounce * 0.5, enemy.width / 2 * squish, enemy.height / 2 / squish, 0, 0, Math.PI * 2);
+                        this.ctx.fill();
+                        
+                        this.ctx.fillStyle = '#fff';
+                        this.ctx.fillRect(-6, -4, 5, 5);
+                        this.ctx.fillRect(2, -4, 5, 5);
+                        
+                        this.ctx.fillStyle = '#333';
+                        this.ctx.fillRect(-4, -2, 3, 3);
+                        this.ctx.fillRect(4, -2, 3, 3);
+                    } else if (enemy.type === 'skeleton' || enemy.type === 'skeletonLord') {
+                        this.ctx.fillStyle = enemy.color;
+                        
+                        this.ctx.fillRect(-6, -12, 12, 12);
+                        
+                        this.ctx.fillStyle = '#333';
+                        this.ctx.fillRect(-4, -10, 3, 4);
+                        this.ctx.fillRect(1, -10, 3, 4);
+                        this.ctx.fillRect(-2, -4, 4, 2);
+                        
+                        this.ctx.fillStyle = enemy.color;
+                        this.ctx.fillRect(-4, 0, 8, 16);
+                        
+                        const legAnim = Math.sin(enemy.animFrame) * 2;
+                        this.ctx.fillRect(-4, 16, 3, 10 + legAnim);
+                        this.ctx.fillRect(1, 16, 3, 10 - legAnim);
+                    } else {
+                        this.ctx.fillStyle = enemy.color;
+                        this.ctx.fillRect(-enemy.width / 2 + 4, -enemy.height / 2 + 8, enemy.width - 8, enemy.height - 8);
+                        
+                        this.ctx.fillRect(-enemy.width / 2 + 2, -enemy.height / 2, enemy.width - 4, 16);
+                        
+                        this.ctx.fillStyle = '#fff';
+                        this.ctx.fillRect(-enemy.width / 2 + 6, -enemy.height / 2 + 4, 6, 6);
+                        this.ctx.fillRect(enemy.width / 2 - 12, -enemy.height / 2 + 4, 6, 6);
+                        
+                        this.ctx.fillStyle = '#c92a2a';
+                        this.ctx.fillRect(-enemy.width / 2 + 8, -enemy.height / 2 + 6, 3, 3);
+                        this.ctx.fillRect(enemy.width / 2 - 10, -enemy.height / 2 + 6, 3, 3);
+                        
+                        if (enemy.type === 'demon' || enemy.type === 'demonKing' || enemy.type === 'finalBoss') {
+                            this.ctx.fillStyle = '#8b0000';
+                            this.ctx.beginPath();
+                            this.ctx.moveTo(-enemy.width / 2, -enemy.height / 2);
+                            this.ctx.lineTo(-enemy.width / 2 - 8, -enemy.height / 2 - 12);
+                            this.ctx.lineTo(-enemy.width / 2 + 8, -enemy.height / 2);
+                            this.ctx.fill();
+                            
+                            this.ctx.beginPath();
+                            this.ctx.moveTo(enemy.width / 2, -enemy.height / 2);
+                            this.ctx.lineTo(enemy.width / 2 + 8, -enemy.height / 2 - 12);
+                            this.ctx.lineTo(enemy.width / 2 - 8, -enemy.height / 2);
+                            this.ctx.fill();
+                        }
+                    }
+                    
+                    if (enemy.health < enemy.maxHealth) {
+                        const barWidth = enemy.width;
+                        const barHeight = 4;
+                        const healthPercent = enemy.health / enemy.maxHealth;
+                        
+                        this.ctx.fillStyle = '#333';
+                        this.ctx.fillRect(-barWidth / 2, -enemy.height / 2 - 10, barWidth, barHeight);
+                        
+                        this.ctx.fillStyle = enemy.isBoss ? '#ffd700' : '#ff4444';
+                        this.ctx.fillRect(-barWidth / 2, -enemy.height / 2 - 10, barWidth * healthPercent, barHeight);
+                    }
+                    
+                    this.ctx.restore();
+                });
+            }
+            
+            renderProjectiles() {
+                this.projectiles.forEach(proj => {
+                    this.ctx.save();
+                    this.ctx.translate(proj.x + proj.width / 2, proj.y + proj.height / 2);
+                    
+                    this.ctx.shadowColor = proj.color;
+                    this.ctx.shadowBlur = 10;
+                    
+                    if (proj.type === 'magic' || proj.type === 'enemy_magic') {
+                        const pulse = Math.sin(Date.now() / 50) * 0.3 + 1;
+                        this.ctx.fillStyle = proj.color;
+                        this.ctx.beginPath();
+                        this.ctx.arc(0, 0, proj.width / 2 * pulse, 0, Math.PI * 2);
+                        this.ctx.fill();
+                        
+                        this.ctx.fillStyle = 'rgba(255,255,255,0.5)';
+                        this.ctx.beginPath();
+                        this.ctx.arc(0, 0, proj.width / 4, 0, Math.PI * 2);
+                        this.ctx.fill();
+                    } else if (proj.type === 'knife') {
+                        this.ctx.rotate(Math.atan2(proj.vy, proj.vx));
+                        this.ctx.fillStyle = proj.color;
+                        this.ctx.beginPath();
+                        this.ctx.moveTo(8, 0);
+                        this.ctx.lineTo(-4, -3);
+                        this.ctx.lineTo(-4, 3);
+                        this.ctx.closePath();
+                        this.ctx.fill();
+                    }
+                    
+                    this.ctx.restore();
+                });
+            }
+            
+            renderParticles() {
+                this.particles.forEach(p => {
+                    this.ctx.save();
+                    this.ctx.globalAlpha = p.alpha;
+                    this.ctx.fillStyle = p.color;
+                    this.ctx.fillRect(p.x - p.size / 2, p.y - p.size / 2, p.size, p.size);
+                    this.ctx.restore();
+                });
+            }
+            
+            renderDamageNumbers() {
+                for (let i = this.damageNumbers.length - 1; i >= 0; i--) {
+                    const dn = this.damageNumbers[i];
+                    dn.y += dn.vy;
+                    dn.life--;
+                    
+                    const alpha = dn.life / dn.maxLife;
+                    
+                    this.ctx.save();
+                    this.ctx.globalAlpha = alpha;
+                    this.ctx.font = 'bold 16px Arial';
+                    this.ctx.fillStyle = dn.color;
+                    this.ctx.textAlign = 'center';
+                    this.ctx.strokeStyle = '#000';
+                    this.ctx.lineWidth = 3;
+                    this.ctx.strokeText(dn.damage, dn.x - this.camera.x, dn.y - this.camera.y);
+                    this.ctx.fillText(dn.damage, dn.x - this.camera.x, dn.y - this.camera.y);
+                    this.ctx.restore();
+                    
+                    if (dn.life <= 0) {
+                        this.damageNumbers.splice(i, 1);
+                    }
+                }
+            }
+            
+            renderMinimap() {
+                const mmCtx = this.minimapCtx;
+                const scale = 150 / (this.map.width * TILE_SIZE);
+                
+                mmCtx.fillStyle = 'rgba(0,0,0,0.8)';
+                mmCtx.fillRect(0, 0, 150, 150);
+                
+                const scaleX = 150 / this.map.width;
+                const scaleY = 150 / this.map.height;
+                
+                for (let y = 0; y < this.map.height; y++) {
+                    for (let x = 0; x < this.map.width; x++) {
+                        const tile = this.map.tiles[y][x];
+                        
+                        if (tile === this.map.TILE.FLOOR) {
+                            mmCtx.fillStyle = 'rgba(100, 100, 120, 0.5)';
+                            mmCtx.fillRect(x * scaleX, y * scaleY, scaleX + 1, scaleY + 1);
+                        } else if (tile === this.map.TILE.STAIRS) {
+                            mmCtx.fillStyle = '#a0522d';
+                            mmCtx.fillRect(x * scaleX, y * scaleY, scaleX + 1, scaleY + 1);
+                        }
+                    }
+                }
+                
+                this.enemies.forEach(enemy => {
+                    const ex = (enemy.x / TILE_SIZE) * scaleX;
+                    const ey = (enemy.y / TILE_SIZE) * scaleY;
+                    
+                    mmCtx.fillStyle = enemy.isBoss ? '#ff4444' : '#ff8888';
+                    mmCtx.fillRect(ex, ey, enemy.isBoss ? 6 : 3, enemy.isBoss ? 6 : 3);
+                });
+                
+                this.items.forEach(item => {
+                    const ix = (item.x / TILE_SIZE) * scaleX;
+                    const iy = (item.y / TILE_SIZE) * scaleY;
+                    
+                    if (item.item.type === ItemType.GOLD) {
+                        mmCtx.fillStyle = '#ffd700';
+                    } else {
+                        mmCtx.fillStyle = '#69db7c';
+                    }
+                    mmCtx.fillRect(ix, iy, 2, 2);
+                });
+                
+                const px = (this.player.x / TILE_SIZE) * scaleX;
+                const py = (this.player.y / TILE_SIZE) * scaleY;
+                
+                mmCtx.fillStyle = '#4dabf7';
+                mmCtx.fillRect(px - 2, py - 2, 5, 5);
+                
+                const camX = (this.camera.x / TILE_SIZE) * scaleX;
+                const camY = (this.camera.y / TILE_SIZE) * scaleY;
+                const camW = (this.canvas.width / TILE_SIZE) * scaleX;
+                const camH = (this.canvas.height / TILE_SIZE) * scaleY;
+                
+                mmCtx.strokeStyle = 'rgba(255,255,255,0.3)';
+                mmCtx.strokeRect(camX, camY, camW, camH);
+            }
+            
+            gameLoop(currentTime) {
+                this.deltaTime = currentTime - this.lastTime;
+                this.lastTime = currentTime;
+                
+                if (this.deltaTime > 100) this.deltaTime = 16;
+                
+                this.update(this.deltaTime);
+                this.render();
+                
+                requestAnimationFrame((time) => this.gameLoop(time));
+            }
+        }
+        
+        class DungeonGenerator {
+            constructor(width, height, level) {
+                this.width = width;
+                this.height = height;
+                this.level = level;
+                this.TILE = { WALL: 0, FLOOR: 1, STAIRS: 2 };
+                this.tiles = [];
+                this.rooms = [];
+                this.spawnPoint = null;
+                this.stairsPoint = null;
+            }
+            
+            generate() {
+                this.initTiles();
+                this.generateRooms();
+                this.generateCorridors();
+                this.placeStairs();
+                this.ensureConnectivity();
+                
+                return this;
+            }
+            
+            initTiles() {
+                this.tiles = [];
+                for (let y = 0; y < this.height; y++) {
+                    this.tiles[y] = [];
+                    for (let x = 0; x < this.width; x++) {
+                        this.tiles[y][x] = this.TILE.WALL;
+                    }
+                }
+            }
+            
+            generateRooms() {
+                const roomCount = 8 + this.level;
+                const maxAttempts = 500;
+                
+                for (let i = 0; i < maxAttempts && this.rooms.length < roomCount; i++) {
+                    const roomWidth = Math.floor(Math.random() * 8) + 6;
+                    const roomHeight = Math.floor(Math.random() * 5) + 4;
+                    const roomX = Math.floor(Math.random() * (this.width - roomWidth - 2)) + 1;
+                    const roomY = Math.floor(Math.random() * (this.height - roomHeight - 2)) + 1;
+                    
+                    const newRoom = {
+                        x: roomX,
+                        y: roomY,
+                        width: roomWidth,
+                        height: roomHeight,
+                        centerX: Math.floor(roomX + roomWidth / 2),
+                        centerY: Math.floor(roomY + roomHeight / 2)
+                    };
+                    
+                    let overlaps = false;
+                    for (const room of this.rooms) {
+                        if (this.roomsOverlap(newRoom, room, 2)) {
+                            overlaps = true;
+                            break;
+                        }
+                    }
+                    
+                    if (!overlaps) {
+                        this.rooms.push(newRoom);
+                        this.carveRoom(newRoom);
+                    }
+                }
+                
+                if (this.rooms.length > 0) {
+                    this.spawnPoint = { x: this.rooms[0].centerX, y: this.rooms[0].centerY };
+                }
+            }
+            
+            roomsOverlap(room1, room2, margin = 0) {
+                return room1.x - margin < room2.x + room2.width + margin &&
+                       room1.x + room1.width + margin > room2.x - margin &&
+                       room1.y - margin < room2.y + room2.height + margin &&
+                       room1.y + room1.height + margin > room2.y - margin;
+            }
+            
+            carveRoom(room) {
+                for (let y = room.y; y < room.y + room.height; y++) {
+                    for (let x = room.x; x < room.x + room.width; x++) {
+                        if (y >= 0 && y < this.height && x >= 0 && x < this.width) {
+                            this.tiles[y][x] = this.TILE.FLOOR;
+                        }
+                    }
+                }
+            }
+            
+            generateCorridors() {
+                for (let i = 1; i < this.rooms.length; i++) {
+                    const roomA = this.rooms[i - 1];
+                    const roomB = this.rooms[i];
+                    
+                    if (Math.random() > 0.3) {
+                        this.createCorridor(roomA.centerX, roomA.centerY, roomB.centerX, roomA.centerY);
+                        this.createCorridor(roomB.centerX, roomA.centerY, roomB.centerX, roomB.centerY);
+                    } else {
+                        this.createCorridor(roomA.centerX, roomA.centerY, roomA.centerX, roomB.centerY);
+                        this.createCorridor(roomA.centerX, roomB.centerY, roomB.centerX, roomB.centerY);
+                    }
+                }
+                
+                for (let i = 0; i < this.rooms.length; i++) {
+                    for (let j = i + 1; j < this.rooms.length; j++) {
+                        if (Math.random() < 0.2) {
+                            const roomA = this.rooms[i];
+                            const roomB = this.rooms[j];
+                            this.createCorridor(roomA.centerX, roomA.centerY, roomB.centerX, roomB.centerY);
+                        }
+                    }
+                }
+            }
+            
+            createCorridor(x1, y1, x2, y2) {
+                let x = x1;
+                let y = y1;
+                
+                while (x !== x2) {
+                    if (x >= 0 && x < this.width && y >= 0 && y < this.height) {
+                        this.tiles[y][x] = this.TILE.FLOOR;
+                        if (y > 0) this.tiles[y - 1][x] = this.TILE.FLOOR;
+                    }
+                    x += x < x2 ? 1 : -1;
+                }
+                
+                while (y !== y2) {
+                    if (x >= 0 && x < this.width && y >= 0 && y < this.height) {
+                        this.tiles[y][x] = this.TILE.FLOOR;
+                        if (x > 0) this.tiles[y][x - 1] = this.TILE.FLOOR;
+                    }
+                    y += y < y2 ? 1 : -1;
+                }
+            }
+            
+            placeStairs() {
+                if (this.rooms.length < 2) return;
+                
+                const lastRoom = this.rooms[this.rooms.length - 1];
+                const stairsX = lastRoom.centerX;
+                const stairsY = lastRoom.centerY;
+                
+                if (stairsY >= 0 && stairsY < this.height && stairsX >= 0 && stairsX < this.width) {
+                    this.tiles[stairsY][stairsX] = this.TILE.STAIRS;
+                    this.stairsPoint = { x: stairsX, y: stairsY };
+                }
+            }
+            
+            ensureConnectivity() {
+                let hasFloor = false;
+                for (let y = 0; y < this.height; y++) {
+                    for (let x = 0; x < this.width; x++) {
+                        if (this.tiles[y][x] === this.TILE.FLOOR) {
+                            hasFloor = true;
+                            break;
+                        }
+                    }
+                    if (hasFloor) break;
+                }
+                
+                if (!hasFloor) {
+                    const centerX = Math.floor(this.width / 2);
+                    const centerY = Math.floor(this.height / 2);
+                    
+                    for (let y = centerY - 3; y <= centerY + 3; y++) {
+                        for (let x = centerX - 4; x <= centerX + 4; x++) {
+                            if (y >= 0 && y < this.height && x >= 0 && x < this.width) {
+                                this.tiles[y][x] = this.TILE.FLOOR;
+                            }
+                        }
+                    }
+                    
+                    this.tiles[centerY][centerX + 5] = this.TILE.STAIRS;
+                    this.spawnPoint = { x: centerX, y: centerY };
+                    this.stairsPoint = { x: centerX + 5, y: centerY };
+                    
+                    this.rooms.push({
+                        x: centerX - 4,
+                        y: centerY - 3,
+                        width: 9,
+                        height: 7,
+                        centerX: centerX,
+                        centerY: centerY
+                    });
+                }
+            }
+            
+            getSpawnPoint() {
+                return this.spawnPoint || { x: 10, y: 10 };
+            }
+            
+            getRandomFloorTile() {
+                const floorTiles = [];
+                
+                for (let y = 1; y < this.height - 1; y++) {
+                    for (let x = 1; x < this.width - 1; x++) {
+                        if (this.tiles[y][x] === this.TILE.FLOOR) {
+                            if (this.spawnPoint) {
+                                const dist = Math.abs(x - this.spawnPoint.x) + Math.abs(y - this.spawnPoint.y);
+                                if (dist > 5) {
+                                    floorTiles.push({ x, y });
+                                }
+                            } else {
+                                floorTiles.push({ x, y });
+                            }
+                        }
+                    }
+                }
+                
+                if (floorTiles.length === 0) {
+                    for (let y = 1; y < this.height - 1; y++) {
+                        for (let x = 1; x < this.width - 1; x++) {
+                            if (this.tiles[y][x] === this.TILE.FLOOR) {
+                                floorTiles.push({ x, y });
+                            }
+                        }
+                    }
+                }
+                
+                if (floorTiles.length === 0) return null;
+                
+                return floorTiles[Math.floor(Math.random() * floorTiles.length)];
+            }
+            
+            isWall(x, y) {
+                if (x < 0 || x >= this.width || y < 0 || y >= this.height) return true;
+                return this.tiles[y][x] === this.TILE.WALL;
+            }
+            
+            isFloor(x, y) {
+                if (x < 0 || x >= this.width || y < 0 || y >= this.height) return false;
+                return this.tiles[y][x] === this.TILE.FLOOR || this.tiles[y][x] === this.TILE.STAIRS;
+            }
+            
+            isStairs(x, y) {
+                if (x < 0 || x >= this.width || y < 0 || y >= this.height) return false;
+                return this.tiles[y][x] === this.TILE.STAIRS;
+            }
+        }
+        
+        let game;
+        
+        window.onload = function() {
+            game = new Game();
+        };
+    </script>
+</body>
+</html>
